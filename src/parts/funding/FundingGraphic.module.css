@@ -33,3 +33,8 @@
     transition: none;
   }
 }
+
+/* A graphic that lives on the right, leaving the left of the stage to a narrow text card. */
+.sceneRight {
+  left: 34%;
+}

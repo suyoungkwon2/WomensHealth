@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CoinChart, type CoinStage } from "./CoinChart";
+import { DalyDiagram } from "./DalyDiagram";
 import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
@@ -57,7 +58,8 @@ function useScrubProgress(target: React.RefObject<HTMLElement | null>) {
  * Pinned graphic for the Funding part.
  *  - Steps with `chart` 1–3 show the coin chart (it animates between stages).
  *  - `chart: 0` shows nothing, so a full-width text card has a clean backdrop.
- *  - Steps without `chart` still show an empty placeholder slot until their graphic is built.
+ *  - Steps with a named `scene` show that graphic on the right half (the text card sits on the left).
+ *  - Other steps without `chart` still show an empty placeholder slot until their graphic is built.
  * Every slot stays mounted and fades in/out with CSS, so transitions are smooth.
  */
 export function FundingGraphic({ step }: { step: number }) {
@@ -80,7 +82,16 @@ export function FundingGraphic({ step }: { step: number }) {
       </div>
 
       {FUNDING_STEPS.map((s, i) =>
-        s.chart === undefined ? (
+        s.scene === "daly" ? (
+          <div
+            key={s.id}
+            className={`${styles.scene} ${styles.sceneRight}`}
+            data-active={i === step || undefined}
+            aria-hidden={i !== step}
+          >
+            <DalyDiagram active={i === step} />
+          </div>
+        ) : s.chart === undefined ? (
           <div
             key={s.id}
             className={styles.scene}

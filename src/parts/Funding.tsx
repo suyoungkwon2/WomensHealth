@@ -33,7 +33,7 @@ export function FundingPart() {
       {FUNDING_STEPS.map((s) => (
         <ScrollyStep key={s.id} className={s.scrub ? styles.scrub : undefined}>
           {s.title && (
-            <TextOverlay variant={s.variant} title={s.title}>
+            <TextOverlay variant={s.variant} title={s.title} className={s.align === "left" ? styles.cardLeft : undefined}>
               {s.body?.map((p, j) => <p key={j}>{p}</p>)}
             </TextOverlay>
           )}

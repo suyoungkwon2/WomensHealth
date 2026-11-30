@@ -26,6 +26,10 @@ export type FundingStep = {
   scrub?: boolean;
   /** Extra annotation drawn on the chart during this step ("gap" = female vs male pile difference). */
   annotate?: "gap";
+  /** Named graphic for this step (instead of the coin chart). */
+  scene?: "daly";
+  /** Put the text card on the left so it doesn't cover a graphic on the right. */
+  align?: "left";
 };
 
 const MIRIN_SOURCE = (
@@ -80,6 +84,8 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   {
     id: "03-4",
+    scene: "daly", // Figma 03-4 schematic: what a DALY is
+    align: "left",
     variant: "light",
     title: "What the dollar amounts leave out",
     body: [
