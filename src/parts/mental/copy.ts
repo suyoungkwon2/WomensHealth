@@ -6,6 +6,9 @@ export const INTRO = {
     "A short questionnaire helps identify people who may have posttraumatic stress disorder, or PTSD. Women and men answer the same questions. But are their difficulties recognized as frequently?",
 };
 
+/** Both people think the same thing before they fill in the questionnaire. */
+export const BUBBLE = "Do I have PTSD?";
+
 /** Page 2 — floating card over the questionnaire illustration. */
 export const SCORE = {
   title: "How do experiences become a score?",
@@ -69,7 +72,4 @@ export const AHA = {
   title: "Asking the same questions does not guarantee equal recognition",
   body:
     "A questionnaire identifies difficulties through its selected questions and scoring rules. In this study, women’s difficulties were more likely to go unrecognized than those provided by men. Evaluating a questionnaire therefore requires looking beyond overall performance to ask how well it identifies women’s needs.",
-  note:
-    "The study found different missed-case rates but did not establish which specific questions caused the difference.",
-  question: "Who does this assessment miss?",
 };

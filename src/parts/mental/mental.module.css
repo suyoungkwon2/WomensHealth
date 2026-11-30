@@ -13,6 +13,15 @@
   --mh-ink: var(--ink);
   --mh-rule: var(--gray-200);
   --mh-edge: var(--gray-400);
+  /* Warm grays for the two "assessment" characters (not gendered, so no orange / purple).
+     Tints of the shared --text-soft token, from lightest to darkest. */
+  --mh-warm-50: color-mix(in srgb, var(--text-soft) 8%, var(--paper));    /* paper face */
+  --mh-warm-100: color-mix(in srgb, var(--text-soft) 12%, var(--paper));  /* collar, pocket, grid ground */
+  --mh-warm-200: color-mix(in srgb, var(--text-soft) 20%, var(--paper));  /* title band, shirt */
+  --mh-warm-300: color-mix(in srgb, var(--text-soft) 30%, var(--paper));  /* grid lines */
+  --mh-warm-400: color-mix(in srgb, var(--text-soft) 45%, var(--paper));  /* title lines */
+  --mh-warm-600: color-mix(in srgb, var(--text-soft) 60%, var(--paper));  /* stethoscope tube */
+  --mh-warm-700: color-mix(in srgb, var(--text-soft) 70%, var(--paper));  /* stethoscope chest piece */
   --mh-yes: #2f9e5b;           /* ✓  PTSD identified */
   --mh-no: #d6342c;            /* ✕  PTSD not identified */
 
@@ -21,9 +30,6 @@
 }
 
 /* ---------- Text cards ---------- */
-.closing {
-  margin-top: 24px;
-}
 
 /* ---------- Pinned tracks ---------- */
 .track {
@@ -98,7 +104,7 @@
   position: absolute;
   width: 600px;
   height: 544px;
-  border: 2px solid var(--mh-ink);
+  border: 1.5px solid var(--mh-ink); /* 2px x 0.74, like the other lines of this illustration */
   border-radius: 6px;
 }
 .sheetBack {

@@ -10,7 +10,7 @@ import styles from "./mental.module.css";
  * (same pattern as the shared ScrollySection, but the stage ends with its scene):
  *
  *   stage ........ pinned for the whole scene ..............................
- *   lead (65dvh) → step (100dvh, text card passes over the stage) → runway
+ *   lead (65dvh) → one step (100dvh) per text card, each passing over the stage → runway
  *
  * `--p` (0→1, set by useScrollProgress) runs while the stage is pinned.
  */
@@ -24,26 +24,29 @@ const LEAD = 0.65;
  * Maps an animation written as u∈[0,1] over `travelPx` of scrolling onto track
  * progress, starting after `startPx` of scrolling (the text card passing over the stage).
  */
-export function sceneTimeline(startPx: number, travelPx: number) {
+export function sceneTimeline(startPx: number, travelPx: number, steps = 1) {
   const total = startPx + travelPx;
   return {
+    /** Absolute scroll distance (px) as track progress. */
+    px: (n: number) => Number((n / total).toFixed(4)),
     at: (u: number) => Number(((startPx + u * travelPx) / total).toFixed(4)),
     span: (d: number) => Number(((d * travelPx) / total).toFixed(4)),
     /** Runway length (in dvh) that gives exactly `total` px of pinned scrolling. */
-    runwayDvh: Math.round(((total + STAGE) / VIEWPORT - (LEAD + 1)) * 100),
+    runwayDvh: Math.round(((total + STAGE) / VIEWPORT - (LEAD + steps)) * 100),
   };
 }
 
+export type SceneCard = { title: string; text: ReactNode };
+
 export function PinnedScene({
-  title,
-  text,
+  cards,
   runwayDvh,
   className,
   style,
   children,
 }: {
-  title: string;
-  text: ReactNode;
+  /** Floating text cards, in reading order. Each one is a full-height step that scrolls over the stage. */
+  cards: SceneCard[];
   runwayDvh: number;
   className?: string;
   style?: CSSProperties;
@@ -63,11 +66,13 @@ export function PinnedScene({
 
       <div className={styles.caseFlow}>
         <div className={styles.caseLead} aria-hidden />
-        <ScrollyStep>
-          <TextOverlay variant="light" title={title}>
-            {text}
-          </TextOverlay>
-        </ScrollyStep>
+        {cards.map((c) => (
+          <ScrollyStep key={c.title}>
+            <TextOverlay variant="light" title={c.title}>
+              {c.text}
+            </TextOverlay>
+          </ScrollyStep>
+        ))}
         <div style={{ height: `${runwayDvh}dvh` }} aria-hidden />
       </div>
     </div>

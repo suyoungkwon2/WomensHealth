@@ -174,8 +174,7 @@ export function PtsdChart() {
 
   return (
     <PinnedScene
-      title={RESULT.title}
-      text={<p>{RESULT.body}</p>}
+      cards={[{ title: RESULT.title, text: <p>{RESULT.body}</p> }]}
       runwayDvh={tl.runwayDvh}
       style={vars(GROUP_VARS)}
     >
