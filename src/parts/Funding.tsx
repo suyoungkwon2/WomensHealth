@@ -31,7 +31,7 @@ export function FundingPart() {
         }}
       </ScrollyStage>
       {FUNDING_STEPS.map((s) => (
-        <ScrollyStep key={s.id} className={s.scrub ? styles.scrub : s.hold ? styles.hold : s.short ? styles.short : s.medium ? styles.medium : undefined}>
+        <ScrollyStep key={s.id} className={s.scrub ? styles.scrub : s.hold ? styles.hold : s.short ? styles.short : s.dvh ? styles[`dvh${s.dvh}`] : undefined}>
           {(s.title || s.body) && !s.pinned && (
             <TextOverlay
               variant={s.variant}

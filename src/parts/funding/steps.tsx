@@ -24,8 +24,11 @@ export type FundingStep = {
   chart?: 0 | CoinStage;
   /** Shorter than one screen: this step only shows its graphic, so the reader moves on sooner. */
   short?: boolean;
-  /** About half a screen tall: a quick reveal step that only changes its graphic. */
-  medium?: boolean;
+  /**
+   * Step height in screens ×100 (the default is 100). A step's graphic stays for exactly this long, so
+   * it sets how long the reader has before the next part arrives.
+   */
+  dvh?: 50 | 100 | 120;
   /** A little taller than one screen: the graphic stays as it is for a moment before the next step. */
   hold?: boolean;
   /** Make this step tall; scrolling through it drives the chart animation (see FundingGraphic). */
@@ -124,6 +127,7 @@ export const FUNDING_STEPS: FundingStep[] = [
     scene: "daly", // Figma 03-4 schematic: what a DALY is
     daly: 1, // starts with just the years in good health
     pinned: true, // the text stays on the left until the whole diagram is drawn (through 03-4c)
+    dvh: 50,
     variant: "light",
     title: "What the dollar amounts leave out",
     body: [
@@ -131,9 +135,13 @@ export const FUNDING_STEPS: FundingStep[] = [
     ],
     source: MIRIN_SOURCE,
   },
-  // Graphic-only steps: each scroll reveals the next part of the diagram.
-  { id: "03-4b", scene: "daly", daly: 2, medium: true, source: MIRIN_SOURCE }, // + health lost through disability
-  { id: "03-4c", scene: "daly", daly: 3, medium: true, source: MIRIN_SOURCE }, // + life lost through premature death
+  // Graphic-only steps: each scroll reveals the next part of the diagram. How long each part stays:
+  //   03-4  (years in good health only)   0.5 screens
+  //   03-4b (+ health lost through disability)   1 screen
+  //   03-4c (the whole diagram)   1.2 screens, of which about 1 screen with the diagram fully shown;
+  //         it starts fading out when the 03-5 card comes up to it
+  { id: "03-4b", scene: "daly", daly: 2, source: MIRIN_SOURCE },
+  { id: "03-4c", scene: "daly", daly: 3, dvh: 120, source: MIRIN_SOURCE },
   {
     id: "03-5",
     variant: "dark", // shared translucent dark card, white text

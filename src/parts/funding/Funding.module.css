@@ -41,7 +41,13 @@ div.short {
   min-height: 25dvh;
 }
 
-/* A quick reveal step: graphic only, about half a screen tall. */
-div.medium {
-  min-height: 60dvh;
+/* Step heights (see `dvh` in steps.tsx). The shared .step is min-height: 100dvh. */
+div.dvh50 {
+  min-height: 50dvh;
+}
+div.dvh100 {
+  min-height: 100dvh;
+}
+div.dvh120 {
+  min-height: 120dvh;
 }
