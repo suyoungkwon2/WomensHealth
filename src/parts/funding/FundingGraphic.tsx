@@ -89,12 +89,14 @@ function useLeadIn(target: React.RefObject<HTMLElement | null>, fadeStep: number
       const center = rect.top + rect.height / 2; // the card sits in the middle of its step
       const t = Math.min(1, Math.max(0, (vh * 0.5 - center) / (vh * 0.35)));
       host.style.setProperty("--lead", t.toFixed(3));
-      // Build-up (chart 1's coins): starts only once the fade-in is complete (card centre at 15% of the
-      // screen) so the chart first shows up empty, then runs until the next card is in the middle of the
-      // screen. --nf is how many coins are "done" in every stack (see .coinItem in CoinChart.module.css).
+      // Build-up (chart 1's coins): starts late, when the 03-1 text (a white veil over the top of the
+      // screen) has almost scrolled out (its centre 15% of a screen above the top), so the reader sees the
+      // empty chart first and then watches the stacks grow. It runs for 0.9 screens of scrolling and is
+      // done before the next chart step. --nf is how many coins are "done" in every stack (see
+      // .coinItem in CoinChart.module.css).
       const nmax = Number(host.dataset.nmax);
       if (nmax) {
-        const build = reduce.matches ? 1 : Math.min(1, Math.max(0, (vh * 0.15 - center) / (vh * 0.6)));
+        const build = reduce.matches ? 1 : Math.min(1, Math.max(0, (-vh * 0.15 - center) / (vh * 0.9)));
         host.style.setProperty("--build", build.toFixed(3));
         host.style.setProperty("--nf", (build * (nmax + 1)).toFixed(3));
       }
