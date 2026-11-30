@@ -52,7 +52,7 @@ export const FUNDING_STEPS: FundingStep[] = [
   { id: "chart-1", chart: 1, source: MIRIN_SOURCE }, // every condition, gray coins
   { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
   // One tall step: scrolling through it plays the whole fall, and stops when the reader stops.
-  // The colored stacks fly over, grow to the large coin and drop onto one female and one male pile
+  // The colored stacks fly over and drop, at the same coin size, onto one female and one male pile
   // (chart 2). Axes and labels come back after the coins have landed.
   { id: "chart-2", chart: 3, scrub: true, source: MIRIN_SOURCE },
   {

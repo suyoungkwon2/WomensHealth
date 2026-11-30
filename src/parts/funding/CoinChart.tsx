@@ -6,7 +6,6 @@ import {
   CHART1,
   CHART2,
   HOVER,
-  LARGE,
   LAYOUT,
   PITCH,
   SMALL,
@@ -66,18 +65,14 @@ function CoinShape({ size, t }: { size: CoinSize; t: number }) {
   );
 }
 
-const ID_SMALL = "funding-coin-small";
-const ID_LARGE = "funding-coin-large";
+const ID_COIN = "funding-coin";
 
-/** Shared full-thickness coins; every full coin is a <use> of one of these. */
+/** Shared full-thickness coin; every full coin is a <use> of it. */
 function Defs() {
   return (
     <defs>
-      <g id={ID_SMALL}>
+      <g id={ID_COIN}>
         <CoinShape size={SMALL} t={PITCH} />
-      </g>
-      <g id={ID_LARGE}>
-        <CoinShape size={LARGE} t={PITCH} />
       </g>
     </defs>
   );
@@ -95,19 +90,19 @@ function topFaceYs(thicknesses: number[]): number[] {
 }
 
 /** A column of coins for one block, bottom to top. Local origin = bottom-center of the block. */
-function Coins({ block, size, className }: { block: Block; size: "small" | "large"; className: string }) {
+function Coins({ block, className }: { block: Block; className: string }) {
   const tops = topFaceYs(block.thicknesses);
   return (
     <>
       {block.thicknesses.map((t, k) => {
         const y = tops[k];
         if (t >= PITCH) {
-          return <use key={k} href={size === "small" ? `#${ID_SMALL}` : `#${ID_LARGE}`} y={y} className={className} />;
+          return <use key={k} href={`#${ID_COIN}`} y={y} className={className} />;
         }
         // The last coin is thinner when funding isn't a whole number of $100M coins.
         return (
           <g key={k} transform={`translate(0 ${y})`} className={className}>
-            <CoinShape size={size === "small" ? SMALL : LARGE} t={t} />
+            <CoinShape size={SMALL} t={t} />
           </g>
         );
       })}
@@ -116,7 +111,7 @@ function Coins({ block, size, className }: { block: Block; size: "small" | "larg
 }
 
 function Swatch({ x, y, className }: { x: number; y: number; className: string }) {
-  return <use href={`#${ID_SMALL}`} x={x} y={y} className={className} />;
+  return <use href={`#${ID_COIN}`} x={x} y={y} className={className} />;
 }
 
 export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boolean }) {
@@ -172,17 +167,11 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
           return (
             <g key={b.id} className={styles.block} data-group={b.group} style={vars}>
               <g className={styles.pos}>
-                {/* Small coins: gray, with the colored version fading in at stage 2 */}
+                {/* Gray coins, with the colored version fading in at stage 2. Coins keep their size while they fly and stack. */}
                 <g className={styles.small}>
-                  <Coins block={b} size="small" className={PALETTE["gender-neutral"]} />
-                  {colored && <Coins block={b} size="small" className={`${PALETTE[b.category]} ${styles.tint}`} />}
+                  <Coins block={b} className={PALETTE["gender-neutral"]} />
+                  {colored && <Coins block={b} className={`${PALETTE[b.category]} ${styles.tint}`} />}
                 </g>
-                {/* Large coins take over while the block is in the air */}
-                {colored && (
-                  <g className={styles.large}>
-                    <Coins block={b} size="large" className={PALETTE[b.category]} />
-                  </g>
-                )}
               </g>
             </g>
           );

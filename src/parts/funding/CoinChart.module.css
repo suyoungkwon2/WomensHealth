@@ -68,8 +68,8 @@
    stops when scrolling stops and plays backwards when the reader scrolls up.
 
    Per block (set inline): --x0/--y0 start, --x1/--y1 landing spot, --s start progress, --w duration.
-   Flight = first half: lift and glide to HOVER above the landing spot (ease in-out) while the coins
-   grow from small to large; second half: drop onto the pile (accelerating, like gravity). */
+   Flight = first half: lift and glide to HOVER above the landing spot (ease in-out); second half:
+   drop onto the pile (accelerating, like gravity). Coins keep their size the whole time. */
 /* --p is set by FundingGraphic on a wrapper element (do not redefine it here). */
 .block {
   --q: clamp(0, calc((var(--p) - var(--s)) / var(--w)), 1);
@@ -84,16 +84,6 @@
     calc((var(--x0) + (var(--x1) - var(--x0)) * var(--ea)) * 1px),
     calc((var(--y0) + (var(--y1) - var(--H) - var(--y0)) * var(--ea) + var(--H) * var(--g)) * 1px)
   );
-}
-
-/* Small coins fade out and large coins fade in (and grow) while a block is in the air. */
-.small {
-  opacity: calc(1 - var(--ea));
-  transform: scale(calc(1 + 0.25 * var(--ea)));
-}
-.large {
-  opacity: var(--ea);
-  transform: scale(calc(0.8 + 0.2 * var(--ea)));
 }
 
 /* Gray (gender-neutral) coins don't move; they fade out just before the others take off. */

@@ -9,8 +9,7 @@ import { CONDITIONS, type Category } from "./conditions";
  * thinner by the leftover fraction (never thinner than 1 unit, so tiny conditions stay visible).
  * Both charts share the same vertical scale and start at zero.
  *
- * Each condition is one rigid "block" of coins. In chart 2 the block flies over the chart, grows
- * from the small coin to the large coin, and drops onto the stack of its group.
+ * Each condition is one rigid "block" of coins. In chart 2 the block flies over the chart and drops onto the stack of its group.
  */
 export const VIEW = { w: 1480, h: 760 } as const;
 export const COIN_MILLIONS = 100;
@@ -22,12 +21,11 @@ export const CHART2 = { left: 80, right: 1460, base: 700, maxBillion: 12 } as co
 
 /**
  * Coin geometry copied from the Figma "Coin" component.
- * Small (per-condition chart) is 17 × 11.12, large (group chart) is 41 × 18.8; both are 5 thick.
+ * The small coin (17 × 11.12, 5 thick) is used everywhere: it keeps its size when the stacks drop into piles.
  * `step` is the spacing of the ridges on the rim, `ridge` their stroke width.
  */
 export type CoinSize = { rx: number; ry: number; step: number; ridge: number };
 export const SMALL: CoinSize = { rx: 8, ry: 2.56, step: 3, ridge: 0.6 };
-export const LARGE: CoinSize = { rx: 20, ry: 6.4, step: 3.5, ridge: 0.7 };
 
 /** How high above its landing spot a block hovers before it drops. */
 export const HOVER = 120;
@@ -35,7 +33,7 @@ export const HOVER = 120;
 /**
  * Chart 2 is scrubbed by scroll: progress p runs 0 → 1 over one tall scroll step.
  *   0 … AXES_OUT      axes, labels and legend of chart 1 fade out (only coins stay)
- *   MOVE_START … MOVE_END   every block flies over, grows to the large coin, and drops
+ *   MOVE_START … MOVE_END   every block flies over and drops, keeping its size
  *   AXES_IN … 1       axes, totals and legend of chart 2 fade in
  * Blocks start one after another (bottom of each stack first) but their flights overlap, so the
  * two piles build up in one continuous motion.
