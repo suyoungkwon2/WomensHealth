@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CoinChart, type CoinStage } from "./CoinChart";
-import { DalyDiagram } from "./DalyDiagram";
+import { DalyDiagram, type DalyStage } from "./DalyDiagram";
 import { RatioChart, type RatioView } from "./RatioChart";
 import { MAX_COINS } from "./data/coinLayout";
 import { FUNDING_STEPS } from "./steps";
@@ -13,6 +13,8 @@ const LAST_STAGE = Math.max(...FUNDING_STEPS.map((s) => s.chart ?? 0)) as CoinSt
 /** The tall step whose scroll distance scrubs the coin animation. */
 const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
 /** The step whose scene fades in while the step before it scrolls away. */
+/** Last step that shows the DALY diagram; after it the diagram keeps its final stage while it fades out. */
+const LAST_DALY_STEP = FUNDING_STEPS.map((s) => s.scene).lastIndexOf("daly");
 const FADE_COIN = FUNDING_STEPS.findIndex((s) => s.fadeIn && s.chart);
 const FADE_RATIO = FUNDING_STEPS.findIndex((s) => s.fadeIn && s.scene === "ratio");
 /** Last step that shows the coin chart; after it the chart must go away. */
@@ -132,6 +134,8 @@ export function FundingGraphic({ step }: { step: number }) {
 
   const ratioView: RatioView = ZOOM_FROM >= 0 && step >= ZOOM_FROM ? "zoom" : FOCUS_FROM >= 0 && step >= FOCUS_FROM ? "focus" : "all";
 
+  const dalyStage: DalyStage = FUNDING_STEPS[step]?.daly ?? (step > LAST_DALY_STEP ? 3 : 1);
+
   const chartScene = useRef<HTMLDivElement>(null);
   useScrubProgress(chartScene);
   const ratioScene = useRef<HTMLDivElement>(null);
@@ -157,7 +161,7 @@ export function FundingGraphic({ step }: { step: number }) {
         data-active={scene === "daly" || undefined}
         aria-hidden={scene !== "daly"}
       >
-        <DalyDiagram active={scene === "daly"} />
+        <DalyDiagram active={scene === "daly"} stage={dalyStage} />
       </div>
       <div
         ref={ratioScene}

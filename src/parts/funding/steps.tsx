@@ -24,6 +24,8 @@ export type FundingStep = {
   chart?: 0 | CoinStage;
   /** Shorter than one screen: this step only shows its graphic, so the reader moves on sooner. */
   short?: boolean;
+  /** About half a screen tall: a quick reveal step that only changes its graphic. */
+  medium?: boolean;
   /** A little taller than one screen: the graphic stays as it is for a moment before the next step. */
   hold?: boolean;
   /** Make this step tall; scrolling through it drives the chart animation (see FundingGraphic). */
@@ -32,6 +34,8 @@ export type FundingStep = {
   annotate?: "gap";
   /** Named graphic for this step (instead of the coin chart). */
   scene?: "daly" | "ratio";
+  /** DALY diagram only: how much of it is shown in this step (1 good health, 2 + disability, 3 + premature death). */
+  daly?: 1 | 2 | 3;
   /**
    * Fade this step's graphic (coin chart or named scene) in while the previous step's text card scrolls away: it starts when that
    * card is half a screen up and is fully visible a little later (scroll-linked, so it rewinds too).
@@ -113,6 +117,7 @@ export const FUNDING_STEPS: FundingStep[] = [
   {
     id: "03-4",
     scene: "daly", // Figma 03-4 schematic: what a DALY is
+    daly: 1, // starts with just the years in good health
     align: "left",
     variant: "light",
     title: "What the dollar amounts leave out",
@@ -121,6 +126,9 @@ export const FUNDING_STEPS: FundingStep[] = [
     ],
     source: MIRIN_SOURCE,
   },
+  // Graphic-only steps: each scroll reveals the next part of the diagram.
+  { id: "03-4b", scene: "daly", daly: 2, medium: true, source: MIRIN_SOURCE }, // + health lost through disability
+  { id: "03-4c", scene: "daly", daly: 3, medium: true, source: MIRIN_SOURCE }, // + life lost through premature death
   {
     id: "03-5",
     variant: "dark", // shared translucent dark card, white text

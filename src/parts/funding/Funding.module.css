@@ -40,3 +40,8 @@ div.hold {
 div.short {
   min-height: 25dvh;
 }
+
+/* A quick reveal step: graphic only, about half a screen tall. */
+div.medium {
+  min-height: 60dvh;
+}
