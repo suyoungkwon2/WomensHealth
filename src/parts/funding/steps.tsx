@@ -54,7 +54,7 @@ export type FundingStep = {
    */
   pinned?: boolean;
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
-  align?: "left" | "right";
+  align?: "left" | "right" | "bottom";
   /** A very small centered card (one short line) instead of the full-size text card. */
   size?: "small";
 };
@@ -115,6 +115,7 @@ export const FUNDING_STEPS: FundingStep[] = [
     id: "03-3",
     chart: 3, // chart 2 stays on stage while this text scrolls over it
     annotate: "gap", // mark the $0.6B difference between the two piles
+    align: "bottom", // the chart zooms in on the middle of the screen; keep the card below it
     variant: "light",
     title: "More funding. Enough funding?",
     body: [

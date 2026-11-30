@@ -120,15 +120,20 @@ function Swatch({ x, y, className }: { x: number; y: number; className: string }
   return <use href={`#${ID_COIN}`} x={x} y={y} className={className} />;
 }
 
+// ---- step 03-3: the camera zooms in on the tops of the two piles, and the difference sits between them ----
+const FEMALE = LAYOUT.totals.find((t) => t.group === "female")!;
+const MALE = LAYOUT.totals.find((t) => t.group === "male")!;
+const GAP_BILLIONS = ((FEMALE.funding - MALE.funding) / 1000).toFixed(1); // "0.6"
+const MID_X = (FEMALE.x + MALE.x) / 2; // the middle between the two piles
+const MID_Y = (FEMALE.topY + MALE.topY) / 2; // halfway between the two pile tops
+const CAMERA_ZOOM = 2.4;
+const CAMERA_TARGET = { x: MID_X, y: 300 }; // where that middle ends up on screen (upper part, clear of the text card)
+const CAMERA = `translate(${CAMERA_TARGET.x - CAMERA_ZOOM * MID_X}px, ${CAMERA_TARGET.y - CAMERA_ZOOM * MID_Y}px) scale(${CAMERA_ZOOM})`;
+
 export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; visible: boolean; gap?: boolean }) {
   const grid1 = Array.from({ length: CHART1.maxBillion + 1 }, (_, k) => k);
   const grid2 = Array.from({ length: CHART2.maxBillion / 2 + 1 }, (_, k) => k * 2);
   const on = (cond: boolean) => (cond ? true : undefined);
-  const female = LAYOUT.totals.find((t) => t.group === "female")!;
-  const male = LAYOUT.totals.find((t) => t.group === "male")!;
-  const gapBillions = ((female.funding - male.funding) / 1000).toFixed(1); // "0.6"
-  const gapX = male.x + 100; // where the bracket stands, to the right of the male pile
-
   return (
     <svg
       className={styles.chart}
@@ -163,7 +168,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
 
       {/* Chart 2's axis sits behind the coins, so gridlines never cross a coin. It appears after they land. */}
       <g className={styles.late}>
-      <g>
+      <g className={styles.show} data-on={on(!gap)}>
         {grid2.map((k) => {
           const y = CHART2.base - k * UNIT_PER_BILLION;
           return (
@@ -180,6 +185,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
 
       {/* Blocks of coins, one per condition. They ride up with chart 1 until their `start`, then each
           colored block falls onto its pile (see CoinChart.module.css); the numbers are CSS variables. */}
+      <g className={styles.camera} style={{ transform: gap ? CAMERA : "none" }}>
       <g>
         {LAYOUT.blocks.map((b) => {
           const colored = b.group !== "neutral";
@@ -203,6 +209,33 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
             </g>
           );
         })}
+      </g>
+
+      {/* The amounts above the piles (they appear after the coins have landed) */}
+      <g className={styles.late}>
+        {LAYOUT.totals.map((t) => (
+          <text key={t.group} className={styles.total} x={t.x} y={t.topY - 26} textAnchor="middle">
+            {formatMoney(t.funding)}
+          </text>
+        ))}
+      </g>
+
+      {/* Step 03-3: how much more the female pile holds than the male pile. Dashed guides run from both
+          pile tops to the middle, where a bracket marks the difference between the two levels. */}
+      <g className={styles.show} data-on={on(gap)}>
+        <line className={styles.gapGuide} x1={FEMALE.x + 14} x2={MID_X + 26} y1={FEMALE.topY} y2={FEMALE.topY} />
+        <line className={styles.gapGuide} x1={MALE.x - 14} x2={MID_X - 26} y1={MALE.topY} y2={MALE.topY} />
+        <path
+          className={styles.gapBracket}
+          d={`M ${MID_X - 9} ${FEMALE.topY} H ${MID_X + 9} M ${MID_X} ${FEMALE.topY} V ${MALE.topY} M ${MID_X - 9} ${MALE.topY} H ${MID_X + 9}`}
+        />
+        <text className={styles.gapValue} x={MID_X} y={FEMALE.topY - 24} textAnchor="middle">
+          +${GAP_BILLIONS}B
+        </text>
+        <text className={styles.gapText} x={MID_X} y={MALE.topY + 36} textAnchor="middle">
+          more for conditions that mostly affect women
+        </text>
+      </g>
       </g>
 
       {/* Labels: chart 1 / 1b */}
@@ -264,6 +297,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
 
       {/* Chart 2's totals and legend appear only after the coins have landed, on top of everything */}
       <g className={styles.late}>
+      <g className={styles.show} data-on={on(!gap)}>
         {LAYOUT.totals.map((t) => (
           <g key={t.group}>
             <text className={styles.colName} x={t.x} y={CHART2.base + 32} textAnchor="middle">
@@ -271,9 +305,6 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
             </text>
             <text className={styles.colSub} x={t.x} y={CHART2.base + 54} textAnchor="middle">
               {t.count} conditions
-            </text>
-            <text className={styles.total} x={t.x} y={t.topY - 26} textAnchor="middle">
-              {formatMoney(t.funding)}
             </text>
           </g>
         ))}
@@ -293,20 +324,6 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
           <text className={styles.legendText} x={780} y={156}>Male-semidominant</text>
         </g>
       </g>
-      {/* Annotation for step 03-3: how much more the female pile holds than the male pile */}
-      <g className={styles.show} data-on={on(gap)}>
-        <line className={styles.gapGuide} x1={female.x + 16} x2={gapX + 12} y1={female.topY} y2={female.topY} />
-        <line className={styles.gapGuide} x1={male.x + 16} x2={gapX + 12} y1={male.topY} y2={male.topY} />
-        <path
-          className={styles.gapBracket}
-          d={`M ${gapX - 5} ${female.topY} H ${gapX + 5} M ${gapX} ${female.topY} V ${male.topY} M ${gapX - 5} ${male.topY} H ${gapX + 5}`}
-        />
-        <text className={styles.gapValue} x={gapX + 22} y={(female.topY + male.topY) / 2} dy="0.35em">
-          +${gapBillions}B
-        </text>
-        <text className={styles.gapText} x={gapX + 22} y={(female.topY + male.topY) / 2 + 28}>
-          more for conditions that mostly affect women
-        </text>
       </g>
     </svg>
   );
