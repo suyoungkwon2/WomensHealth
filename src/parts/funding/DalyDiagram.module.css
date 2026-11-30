@@ -36,7 +36,7 @@
   stroke-width: 1;
 }
 .disabilityFill {
-  fill: var(--women-50);
+  fill: var(--paper);
 }
 .disabilityHatch {
   fill: url(#daly-hatch);
@@ -44,8 +44,8 @@
   stroke-width: 1;
 }
 .hatch {
-  stroke: var(--women);
-  stroke-width: 1.4;
+  stroke: var(--gray-600);
+  stroke-width: 1.2;
 }
 .premature {
   fill: var(--gray-200);

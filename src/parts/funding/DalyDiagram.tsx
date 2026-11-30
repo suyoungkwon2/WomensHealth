@@ -7,7 +7,8 @@ import styles from "./DalyDiagram.module.css";
  * Years in good health → health lost through disability (hatched) → life lost through premature
  * death. Together the last two are the "disease burden", measured in DALYs.
  *
- * Coordinates are the Figma "Visual" frame (980 × 560); the viewBox crops it to the drawing.
+ * Monotone on purpose: orange is the women color elsewhere in Part 3, so it would suggest
+ * the burden is about women. Coordinates are the Figma "Visual" frame (980 × 560); the viewBox crops it to the drawing.
  * It is a schematic, so nothing is to scale (the note says so). The parts appear one after another
  * when the step becomes active.
  */
@@ -51,7 +52,7 @@ export function DalyDiagram({ active }: { active: boolean }) {
         <text className={styles.tiny} x={480} y={214} textAnchor="middle">
           Onset
         </text>
-        <line className={styles.rule} x1={570} x2={570} y1={150} y2={220} />
+        <line className={styles.rule} x1={570} x2={570} y1={162} y2={220} />
         <text className={styles.callout} x={564} y={127}>
           Health lost through
         </text>
@@ -68,7 +69,7 @@ export function DalyDiagram({ active }: { active: boolean }) {
         <text className={styles.deathLabel} x={650} y={186} textAnchor="end">
           Death
         </text>
-        <line className={styles.rule} x1={780} x2={780} y1={90} y2={220} />
+        <line className={styles.rule} x1={780} x2={780} y1={102} y2={220} />
         <text className={styles.callout} x={774} y={67}>
           Life lost through
         </text>
