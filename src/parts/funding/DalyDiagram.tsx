@@ -14,8 +14,9 @@ import styles from "./DalyDiagram.module.css";
  *
  * Monotone on purpose: orange is the women color elsewhere in Part 3, so it would suggest the burden is
  * about women. Coordinates are the Figma "Visual" frame (980 × 560); the viewBox crops it to the drawing.
- * Nothing is to scale. The bar edges, the end ticks and the Death line are exactly as tall as the bar
- * (y 220 → 266), so nothing sticks out of it.
+ * Nothing is to scale. The bar edges and the Death line are exactly as tall as the bar (y 220 → 266),
+ * so nothing sticks out of it. The four boundary labels (Birth, Illness begins, Death, Expected lifespan)
+ * sit in one row just above the bar, in time order.
  */
 export type DalyStage = 1 | 2 | 3;
 
@@ -46,7 +47,7 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
         <text className={styles.soft} x={260} y={247} textAnchor="middle">
           Years in good health
         </text>
-        <text className={styles.small} x={40} y={291}>
+        <text className={styles.small} x={40} y={212}>
           Birth
         </text>
       </g>
@@ -55,7 +56,7 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
       <g className={styles.part} data-on={show(2)}>
         <rect className={styles.disabilityFill} x={480} y={BAR_TOP} width={180} height={BAR_BOTTOM - BAR_TOP} />
         <rect className={styles.disabilityHatch} x={480} y={BAR_TOP} width={180} height={BAR_BOTTOM - BAR_TOP} />
-        <text className={styles.tiny} x={480} y={212} textAnchor="middle">
+        <text className={styles.small} x={480} y={212} textAnchor="middle">
           Illness begins
         </text>
         <line className={styles.rule} x1={570} x2={570} y1={162} y2={BAR_TOP} />
@@ -81,7 +82,7 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
         <text className={styles.callout} x={774} y={87}>
           premature death
         </text>
-        <text className={styles.small} x={900} y={291} textAnchor="end">
+        <text className={styles.small} x={900} y={212} textAnchor="end">
           Expected lifespan
         </text>
       </g>
