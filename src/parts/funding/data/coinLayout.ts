@@ -16,7 +16,11 @@ export const COIN_MILLIONS = 100;
 export const PITCH = 5; // thickness of one coin = $100M
 export const UNIT_PER_BILLION = (PITCH * 1000) / COIN_MILLIONS; // 50 units per $1B
 
-export const CHART1 = { left: 80, right: 1460, base: 500, maxBillion: 7 } as const;
+/**
+ * Chart 1's baseline is at y=550 (not 500) so its name labels end at the same height as chart 2's and
+ * the ratio chart's: all charts then leave about the same space above the source note.
+ */
+export const CHART1 = { left: 80, right: 1460, base: 550, maxBillion: 7 } as const;
 export const CHART2 = { left: 80, right: 1460, base: 700, maxBillion: 12 } as const;
 
 /**

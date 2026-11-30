@@ -15,8 +15,8 @@ import styles from "./RatioChart.module.css";
  *
  * The y axis is linear and starts at 0 on purpose. A log axis would squeeze the conditions that get
  * far more than the benchmark (HIV/AIDS 17.8×, Hepatitis C 15.8×) next to each other and stretch the
- * ones below it, which understates how lopsided the funding is. The baseline sits lower than the coin
- * chart's (y = 550 instead of 500) to make the axis taller; the name labels hang below it as usual.
+ * ones below it, which understates how lopsided the funding is. The baseline (y = 550) is the same as
+ * the coin chart's first stages, so the name labels of both charts end at the same height.
  *
  * Three views, switched by the story step:
  *   "all"   all 74 conditions
@@ -199,7 +199,7 @@ export function RatioChart({ active, view = "all" }: { active: boolean; view?: R
           textAnchor="end"
           style={
             {
-              transform: `translate(${(zoom ? xZoom(r.xFocus) : focus ? r.xFocus : r.x).toFixed(2)}px, ${BASE + 10}px) rotate(-90deg) scale(${zoom ? 1.3 : 1})`,
+              transform: `translate(${(zoom ? xZoom(r.xFocus) : focus ? r.xFocus : r.x).toFixed(2)}px, ${BASE + 10}px) rotate(-90deg) scale(${zoom ? 1.1 : 1})`,
               opacity: focus && !r.colored ? 0 : 1,
               ["--td" as string]: view === "focus" ? "250ms" : "0ms",
             } as CSSProperties
