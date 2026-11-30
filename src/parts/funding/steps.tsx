@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { TextOverlayVariant } from "@/components/TextOverlay/TextOverlay";
+import type { CoinStage } from "./CoinChart";
 
 /**
  * Story steps for the Funding part (Part 3) — one entry per scroll step.
@@ -7,13 +8,20 @@ import type { TextOverlayVariant } from "@/components/TextOverlay/TextOverlay";
  * The index of each entry is the `step` number the stage graphic receives.
  */
 export type FundingStep = {
-  /** Figma frame number, e.g. "03-1". Also names the placeholder graphic slot. */
+  /** Figma frame number (e.g. "03-1") or chart name. Also names the placeholder graphic slot. */
   id: string;
-  variant: TextOverlayVariant;
-  title: string;
-  body: string[];
-  /** Citation at the bottom of the stage. Omit when the frame has none. */
+  /** Text card. Omit `title`/`body` for a graphic-only step. */
+  variant?: TextOverlayVariant;
+  title?: string;
+  body?: string[];
+  /** Citation at the bottom of the stage. Omit when the step has none. */
   source?: ReactNode;
+  /**
+   * What the pinned stage shows during this step.
+   *   0 → nothing (text only)   1 / 2 / 3 → coin chart stage (see CoinChart)
+   *   undefined → empty placeholder slot (graphic not built yet)
+   */
+  chart?: 0 | CoinStage;
 };
 
 const MIRIN_SOURCE = (
@@ -30,15 +38,21 @@ const MIRIN_SOURCE = (
 export const FUNDING_STEPS: FundingStep[] = [
   {
     id: "03-1",
-    variant: "light",
+    variant: "veil",
     title: "Are we closing the gap?",
     body: [
       "Women’s health may seem to be receiving more attention recently. Therefore, it would be easy to assume that research funding is keeping pace. Let’s investigate if this is true.",
     ],
     source: "Illustrative introduction. No data shown.",
+    chart: 0,
   },
+  // Graphic-only steps between 03-1 and 03-2: coin chart builds up as the reader scrolls.
+  { id: "chart-1", chart: 1, source: MIRIN_SOURCE }, // every condition, gray coins
+  { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
+  { id: "chart-2", chart: 3, source: MIRIN_SOURCE }, // colored coins fall into female / male stacks
   {
     id: "03-2",
+    chart: 3, // chart 2 stays on stage while the text quotes its totals
     variant: "light",
     title: "The funding numbers look reassuring",
     body: [

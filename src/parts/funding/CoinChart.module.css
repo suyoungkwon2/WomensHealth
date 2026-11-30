@@ -1,0 +1,176 @@
+.chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  font-family: var(--font-sans);
+}
+
+.chart[data-visible] {
+  opacity: 1;
+}
+
+/* ---------- Coins ---------- */
+.coin {
+  --top: var(--gray-200);
+  --side: var(--gray-400);
+  transition:
+    transform 0.9s cubic-bezier(0.55, 0, 0.85, 0.45) var(--fall, 0ms),
+    opacity 0.5s ease;
+}
+
+.top {
+  fill: var(--top);
+  stroke: var(--gray-800);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.7s ease;
+}
+
+.side {
+  fill: var(--side);
+  stroke: var(--gray-800);
+  stroke-width: 0.6;
+  vector-effect: non-scaling-stroke;
+  transition: fill 0.7s ease;
+}
+
+/* Stage 2 + 3: color by sex dominance */
+.chart:is([data-stage="2"], [data-stage="3"]) .coin[data-cat="female-dominant"] {
+  --top: var(--women-300);
+  --side: var(--women);
+}
+.chart:is([data-stage="2"], [data-stage="3"]) .coin[data-cat="female-semidominant"] {
+  --top: var(--women-100);
+  --side: var(--women-300);
+}
+.chart:is([data-stage="2"], [data-stage="3"]) .coin[data-cat="male-dominant"] {
+  --top: var(--men-300);
+  --side: var(--men);
+}
+.chart:is([data-stage="2"], [data-stage="3"]) .coin[data-cat="male-semidominant"] {
+  --top: var(--men-100);
+  --side: var(--men-300);
+}
+
+/* Stage 3: one color per group (Figma chart 2); gray coins fade out */
+.chart[data-stage="3"] .coin[data-group="female"] {
+  --top: var(--women-300);
+  --side: var(--women);
+}
+.chart[data-stage="3"] .coin[data-group="male"] {
+  --top: var(--men-300);
+  --side: var(--men);
+}
+.chart[data-stage="3"] .coin[data-group="neutral"] {
+  opacity: 0;
+}
+
+/* ---------- Axes ---------- */
+.grid {
+  stroke: var(--gray-200);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.tick {
+  font-size: 11px;
+  fill: var(--text-soft);
+}
+
+/* ---------- Text ---------- */
+.valueLabel {
+  font-size: 8.5px;
+  fill: var(--text-soft);
+}
+.nameLabel {
+  font-size: 9px;
+  fill: var(--text-soft);
+}
+.total {
+  font-size: 24px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.colName {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.colSub {
+  font-size: 13px;
+  fill: var(--text-soft);
+}
+.legendTitle {
+  font-size: 12px;
+  font-weight: 600;
+  fill: var(--text-soft);
+}
+.legendText {
+  font-size: 12px;
+  fill: var(--text-soft);
+}
+
+/* ---------- Cross-fades between stages ---------- */
+.fade1,
+.fade2,
+.legend1,
+.legend2,
+.legend3 {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.chart[data-stage="1"] .fade1,
+.chart[data-stage="2"] .fade1,
+.chart[data-stage="3"] .fade2,
+.chart[data-stage="1"] .legend1,
+.chart[data-stage="2"] .legend2,
+.chart[data-stage="3"] .legend3 {
+  opacity: 1;
+}
+
+/* ---------- Legend swatches ---------- */
+.swatch {
+  --top: var(--gray-200);
+  --side: var(--gray-400);
+}
+.sw_fd {
+  --top: var(--women-300);
+  --side: var(--women);
+}
+.sw_fs {
+  --top: var(--women-100);
+  --side: var(--women-300);
+}
+.sw_md {
+  --top: var(--men-300);
+  --side: var(--men);
+}
+.sw_ms {
+  --top: var(--men-100);
+  --side: var(--men-300);
+}
+
+/* Phone: per-condition labels would be unreadable at this scale. */
+@media (max-width: 700px) {
+  .columnLabels {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart,
+  .coin,
+  .top,
+  .side,
+  .fade1,
+  .fade2,
+  .legend1,
+  .legend2,
+  .legend3 {
+    transition: none;
+  }
+}

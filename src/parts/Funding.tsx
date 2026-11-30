@@ -33,11 +33,11 @@ export function FundingPart() {
       </ScrollyStage>
       {FUNDING_STEPS.map((s) => (
         <ScrollyStep key={s.id}>
-          <TextOverlay variant={s.variant} title={s.title}>
-            {s.body.map((p, j) => (
-              <p key={j}>{p}</p>
-            ))}
-          </TextOverlay>
+          {s.title && (
+            <TextOverlay variant={s.variant} title={s.title}>
+              {s.body?.map((p, j) => <p key={j}>{p}</p>)}
+            </TextOverlay>
+          )}
         </ScrollyStep>
       ))}
     </ScrollySection>
