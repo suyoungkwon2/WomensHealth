@@ -67,6 +67,7 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   {
     id: "03-3",
+    chart: 3, // chart 2 stays on stage while this text scrolls over it
     variant: "light",
     title: "More funding. Enough funding?",
     body: [
