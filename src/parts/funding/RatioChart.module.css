@@ -23,16 +23,16 @@
   stroke-width: 1.5;
 }
 .tick {
-  font-size: 13px;
+  font-size: 15px;
   fill: var(--text-soft);
 }
 .tickStrong {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   fill: var(--ink);
 }
 .benchmarkLabel {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 600;
   fill: var(--ink);
 }
@@ -66,12 +66,12 @@
 
 /* ---------- Legend and notes ---------- */
 .legendTitle {
-  font-size: 13px;
+  font-size: 15px;
   font-weight: 600;
   fill: var(--text-soft);
 }
 .legendText {
-  font-size: 14px;
+  font-size: 16px;
   font-weight: 500;
   fill: var(--text-soft);
 }
@@ -84,11 +84,6 @@
   stroke: var(--text-soft);
   stroke-width: 0.75;
 }
-.note {
-  font-size: 13px;
-  fill: var(--text-soft);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .dot {
     transition: none;

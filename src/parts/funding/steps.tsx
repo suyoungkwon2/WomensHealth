@@ -29,7 +29,7 @@ export type FundingStep = {
   /** Named graphic for this step (instead of the coin chart). */
   scene?: "daly" | "ratio";
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
-  align?: "left";
+  align?: "left" | "right";
 };
 
 const MIRIN_SOURCE = (
@@ -112,8 +112,18 @@ export const FUNDING_STEPS: FundingStep[] = [
     ],
     source: MIRIN_SOURCE,
   },
-  // Graphic-only step: the chart on its own after the text card has scrolled past.
-  { id: "03-6b", scene: "ratio", source: MIRIN_SOURCE },
+  // A small card on the right explains how to read the axis; it scrolls over the chart's empty upper right.
+  {
+    id: "03-6b",
+    scene: "ratio",
+    align: "right",
+    variant: "light",
+    body: [
+      "Funding ratio = 2019 reported funding ÷ the study’s burden-based estimate. The axis is linear and starts at 0.",
+      "A ratio of 1 means funding matches the benchmark; 2 means twice the benchmark. The benchmark is a model estimate, not an official funding requirement.",
+    ],
+    source: MIRIN_SOURCE,
+  },
   {
     id: "03-7",
     variant: "light",

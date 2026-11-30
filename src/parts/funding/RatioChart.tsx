@@ -13,9 +13,12 @@ import styles from "./RatioChart.module.css";
  * far more than the benchmark (HIV/AIDS 17.8×, Hepatitis C 15.8×) next to each other and stretch the
  * ones below it, which understates how lopsided the funding is.
  * Coordinates follow the Figma frame (1732 × 880); the viewBox crops the empty margins.
+ * The explanation ("Funding ratio = …") is a text card in steps.tsx, not part of the drawing.
+ * Font sizes are chosen so that, once the drawing is scaled to the stage, they read as large as the
+ * coin chart's (ticks ≈ 12px, legend ≈ 13px).
  */
 const BASE = 650; // y of ratio 0
-const TOP = 130; // y of ratio MAX
+const TOP = 100; // y of ratio MAX
 const MAX = 18;
 const LEFT = 56;
 const RIGHT = 1692;
@@ -51,7 +54,7 @@ const LEGEND: { cat: Category; label: string }[] = [
   { cat: "gender-neutral", label: "Gender-neutral" },
 ];
 // x of each legend entry (swatch), spaced by hand so the text never collides
-const LEGEND_X = [24, 212, 412, 570, 746];
+const LEGEND_X = [24, 190, 386, 537, 718];
 
 const BELOW = ROWS.filter((r) => r.ratio < 1).length;
 const HIGHEST = ROWS.reduce((a, b) => (b.ratio > a.ratio ? b : a));
@@ -128,27 +131,20 @@ export function RatioChart({ active }: { active: boolean }) {
       ))}
 
       {/* legend and notes */}
-      <text className={styles.legendTitle} x={24} y={30}>
+      <text className={styles.legendTitle} x={24} y={32}>
         2019 · Funding ratio · 74 Diseases
       </text>
       {LEGEND.map((l, i) => (
         <g key={l.cat}>
-          <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={LEGEND_X[i] + 7} cy={56} r={6} />
-          <text className={styles.legendText} x={LEGEND_X[i] + 20} y={61}>
+          <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={LEGEND_X[i] + 7} cy={58} r={6.5} />
+          <text className={styles.legendText} x={LEGEND_X[i] + 21} y={64}>
             {l.label}
           </text>
         </g>
       ))}
-      <rect className={styles.legendBand} x={934} y={50} width={15} height={12} />
-      <text className={styles.legendText} x={956} y={61}>
+      <rect className={styles.legendBand} x={874} y={51} width={16} height={13} />
+      <text className={styles.legendText} x={897} y={64}>
         Below the benchmark (ratio &lt; 1)
-      </text>
-
-      <text className={styles.note} x={LEFT} y={96}>
-        Funding ratio = 2019 reported funding ÷ the study’s burden-based estimate · linear scale from 0
-      </text>
-      <text className={styles.note} x={LEFT} y={114}>
-        A ratio of 1 means funding matches the benchmark; 2 means twice the benchmark. The benchmark is a model estimate, not an official funding requirement.
       </text>
     </svg>
   );

@@ -10,3 +10,12 @@ div.cardLeft {
   margin-inline: 0;
   width: min(460px, 100%);
 }
+
+/* Small card on the right (explanations that sit beside a chart instead of over it).
+   Smaller body text and padding than the shared card; `div.` beats the shared rules on specificity. */
+div.cardRight {
+  --fs-body-overlay: var(--fs-body);
+  margin-inline: auto 0;
+  width: min(340px, 100%);
+  padding: 22px 24px;
+}
