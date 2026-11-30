@@ -1,10 +1,11 @@
 .svg {
   display: block;
   width: 100%;
-  height: auto;
-  max-height: 100%;
+  height: 100%;
   font-family: var(--font-sans);
 }
+
+/* Type, strokes and colors below mirror CoinChart.module.css so both charts read the same. */
 
 /* ---------- Axes ---------- */
 .band {
@@ -15,29 +16,29 @@
   stroke-width: 1;
 }
 .axis {
-  stroke: var(--text-soft);
-  stroke-width: 1.25;
+  stroke: var(--ink);
+  stroke-width: 1;
 }
 .benchmark {
   stroke: var(--ink);
   stroke-width: 1.5;
 }
 .tick {
-  font-size: 15px;
+  font-size: 13px;
   fill: var(--text-soft);
 }
 .tickStrong {
-  font-size: 15px;
+  font-size: 13px;
   font-weight: 600;
   fill: var(--ink);
 }
 .benchmarkLabel {
-  font-size: 17px;
+  font-size: 14px;
   font-weight: 600;
   fill: var(--ink);
 }
 .name {
-  font-size: 12px;
+  font-size: 10.5px;
   fill: var(--text-soft);
 }
 
@@ -64,15 +65,14 @@
   fill: var(--gray-400);
 }
 
-/* ---------- Legend and notes ---------- */
+/* ---------- Legend ---------- */
 .legendTitle {
-  font-size: 15px;
+  font-size: 14px;
   font-weight: 600;
   fill: var(--text-soft);
 }
 .legendText {
-  font-size: 16px;
-  font-weight: 500;
+  font-size: 14px;
   fill: var(--text-soft);
 }
 .legendDot {
