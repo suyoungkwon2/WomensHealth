@@ -123,7 +123,8 @@ export function Door({
 }
 
 const TUBE_BODY = "M-20 14H20V128A20 20 0 0 1 -20 128Z";
-const TUBE_BLOOD = "M-20 24H20V128A20 20 0 0 1 -20 128Z";
+/** Blood inside the plastic, with a small gap along the sides and bottom (Figma node 341:19624). */
+const tubeBlood = (top: number) => `M-18.33 ${top}H18.33V127.8A18.33 18.53 0 0 1 -18.33 127.8Z`;
 const BAR = { top: 54, bottom: 110 }; // sticker bar track (local units), 0–60 ng/L
 const BAR_K = (BAR.bottom - BAR.top) / 60;
 
@@ -139,6 +140,7 @@ export function StickerTube({
   grow,
   strokePx,
   hideValue = false,
+  bloodTop = 30.33,
 }: {
   value: number;
   color: string;
@@ -148,6 +150,8 @@ export function StickerTube({
   strokePx: number;
   /** Hide the number and unit (a generic, non-patient level). */
   hideValue?: boolean;
+  /** Fill level of the blood (local y of its surface). */
+  bloodTop?: number;
 }) {
   const ns = { vectorEffect: "non-scaling-stroke", strokeWidth: strokePx } as const;
   const h = value * BAR_K * grow;
@@ -155,7 +159,7 @@ export function StickerTube({
     <g>
       <rect x={-22} y={0} width={44} height={14} rx={3} fill="var(--gray-600)" />
       <path d={TUBE_BODY} fill="#fff" />
-      <path d={TUBE_BLOOD} fill="#c4161c" />
+      <path d={tubeBlood(bloodTop)} fill="#c4161c" />
       <path d={TUBE_BODY} fill="none" stroke="var(--ink)" {...ns} />
       <rect x={-21} y={34} width={42} height={84} rx={2.5} fill="#fff" stroke="var(--ink)" {...ns} />
       <g opacity={content}>
@@ -207,46 +211,51 @@ export const blend = (from: string, to: string, v: number) =>
 
 /**
  * One tag, top-left at (0, 0). The frame color carries the group; the label is simplified:
- * a person icon, two text lines and a barcode. `flat` (0 → 1) fades the details out and fills the whole tag
- * with the group color (used for the bars of the trend chart).
+ * a person icon, two text lines and a barcode. `chart` (0 → 1) cross-fades it into the trend chart tag.
  */
-export const NameTag = memo(function NameTag({
-  fill,
-  simple = false,
-  flat = 0,
-}: {
-  fill: string;
-  /** Never draw the details (cheaper; always flat). */
-  simple?: boolean;
-  flat?: number;
-}) {
-  const solid = simple ? 1 : flat;
-  const body = blend("var(--paper)", fill, solid);
+export const NameTag = memo(function NameTag({ fill, chart = 0 }: { fill: string; chart?: number }) {
+  if (chart >= 1) return <ChartTag fill={fill} />;
   return (
     <>
-      {/* white plastic body, colored frame, white label (all take the group color when flat) */}
-      <rect x={0} y={0} width={TAG.w} height={TAG.h} rx={11} style={{ fill: body }} stroke="var(--ink)" strokeWidth={1} {...NS} />
-      <rect
-        x={5}
-        y={5}
-        width={TAG.w - 10}
-        height={TAG.h - 10}
-        rx={7}
-        style={{ fill, strokeOpacity: 1 - solid }}
-        stroke="var(--ink)"
-        strokeWidth={0.6}
-        {...NS}
-      />
-      <rect x={10} y={10} width={TAG.w - 20} height={TAG.h - 20} rx={3.5} style={{ fill: body }} />
-      {!simple && flat < 1 && (
-        <g opacity={1 - flat}>
-          {/* strap tab with a slot */}
-          <rect x={28} y={-9} width={24} height={14} rx={5} fill="#fff" stroke="var(--ink)" strokeWidth={1} {...NS} />
-          <rect x={34} y={-5} width={12} height={4} rx={2} style={{ fill }} />
-          <TagLabel />
+      {/* white plastic body, colored frame, white label */}
+      <rect x={0} y={0} width={TAG.w} height={TAG.h} rx={11} fill="var(--paper)" stroke="var(--ink)" strokeWidth={1} {...NS} />
+      <rect x={5} y={5} width={TAG.w - 10} height={TAG.h - 10} rx={7} style={{ fill }} stroke="var(--ink)" strokeWidth={0.6} {...NS} />
+      <rect x={10} y={10} width={TAG.w - 20} height={TAG.h - 20} rx={3.5} fill="var(--paper)" />
+      <g opacity={1 - chart}>
+        {/* strap tab with a slot */}
+        <rect x={28} y={-9} width={24} height={14} rx={5} fill="var(--paper)" stroke="var(--ink)" strokeWidth={1} {...NS} />
+        <rect x={34} y={-5} width={12} height={4} rx={2} style={{ fill }} />
+        <TagLabel />
+      </g>
+      {chart > 0 && (
+        <g opacity={chart}>
+          <ChartTag fill={fill} />
         </g>
       )}
     </>
+  );
+});
+
+/** The Figma tag is 72 × 54 (same 4 : 3 shape as `TAG`). */
+export const CHART_TAG = { w: 72, h: 54 };
+
+/**
+ * Name tag of the trend chart (Figma node 341:20682): light rim, solid group-color band, lighter center
+ * with a white person icon and two white lines. Fills the same 80 × 60 box as `NameTag`.
+ * Its outlines scale with the tag, as in Figma, so they stay thin on phones.
+ */
+export const ChartTag = memo(function ChartTag({ fill }: { fill: string }) {
+  return (
+    <g transform={`scale(${TAG.w / CHART_TAG.w})`}>
+      <rect width={CHART_TAG.w} height={CHART_TAG.h} rx={10} style={{ fill: blend("var(--paper)", fill, 0.6) }} stroke="var(--ink)" strokeWidth={1} />
+      <rect x={4.5} y={4.5} width={63} height={45} rx={6.3} style={{ fill }} stroke="var(--ink)" strokeWidth={0.6} />
+      <rect x={9} y={9} width={54} height={36} rx={3.15} fill="var(--paper)" fillOpacity={0.4} />
+      <g fill="var(--paper)">
+        <circle cx={19.8} cy={17.1} r={4.5} />
+        <path d="M11.7 27.9C11.7 22.5 15.1 19.8 19.8 19.8S27.9 22.5 27.9 27.9Z" />
+      </g>
+      <path d="M33.2 16H56.2M33.3 22.5H52.2" stroke="var(--paper)" strokeWidth={2.25} strokeLinecap="round" />
+    </g>
   );
 });
 

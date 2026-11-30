@@ -5,7 +5,7 @@ import { SourceNote } from "@/components";
 import { Character, CHARACTER_CHEST, CHARACTER_FEET } from "./Character";
 import { CutoffBurst } from "./CutoffBurst";
 import { DISEASE_BURDEN_SHARE_WOMEN, IDENTIFIED, STEPS, THRESHOLD, TRIAL_SHARES, TROPONIN } from "./data";
-import { Actor, blend, Door, Heart, LabCard, MEN, NameTag, TAG, StickerTube, SW, WOMEN } from "./shapes";
+import { Actor, blend, CHART_TAG, ChartTag, Door, Heart, LabCard, MEN, NameTag, TAG, StickerTube, SW, WOMEN } from "./shapes";
 import { clamp01, lerp, span, stepAt, track, useTimeline } from "./timeline";
 import styles from "./physical.module.css";
 
@@ -76,15 +76,26 @@ const GRID_Y = 205;
 const GRID_W = (9 * PITCH.x + TAG.w) * GRID_K;
 
 // Trend chart (step 9): each bar is 20 name tags, 2 wide and 10 tall (1 tag = 5%): women at the bottom, men on top.
-// Positions follow the Figma frame “09 Trial share over time” (4-unit gaps between the 48 × 36 tags).
-const BARS = { x0: 243, step: 130, base: 667, k: 0.6, col: 52, row: 40 };
+// Bar positions follow the Figma frame “09 Trial share over time”; tag shape and spacing follow Figma node
+// 341:20682 (72 × 54 tags on a 78 × 59 pitch), scaled so that 10 rows are 400 units tall.
+const BAR_ROW = 40;
+const BAR_S = BAR_ROW / 59;
+const BARS = { x0: 243, step: 130, base: 667, k: (BAR_S * CHART_TAG.w) / TAG.w, col: 78 * BAR_S, row: BAR_ROW };
 const BAR_W = BARS.col + BARS.k * TAG.w;
+const BAR_GAP = BARS.row - BARS.k * TAG.h;
+/** Space between the 0% line and the bottom tags. */
+const BAR_FOOT = 3;
 const BAR_TAGS = TRIAL_SHARES.map((d) => Math.round(d.value / 5)); // women tags per bar (nearest 5%)
 const PCT_PX = (BARS.row * 10) / 100; // 10 rows = 100%
-/** Height of a percentage line. Above 0% the lines sit 2 units higher, in the middle of the gaps between tags. */
-const pctY = (v: number) => (v === 0 ? BARS.base : BARS.base - 2 - v * PCT_PX);
+/** Height of a percentage line. Above 0% the lines sit a little higher, in the middle of the gaps between tags. */
+const pctY = (v: number) => (v === 0 ? BARS.base : BARS.base - (BAR_FOOT - BAR_GAP / 2) - v * PCT_PX);
 /** Phones: the chart is squeezed horizontally toward the center so it fits the cropped view. */
 const narrowX = (x: number, narrow: boolean) => (narrow ? CX + (x - CX) * 0.88 : x);
+/** A bar tag’s x: on phones the whole bar moves, so the gap between its two columns stays. */
+const tagX = (x: number, b: number, narrow: boolean) => {
+  const mid = BARS.x0 + b * BARS.step + BAR_W / 2;
+  return narrowX(mid, narrow) + (x - mid);
+};
 
 /**
  * All name tags with their grid place and (for step 9) their bar place. The two left columns of the grid
@@ -94,7 +105,7 @@ const PLACED_TAGS = (() => {
   const GX = CX - GRID_W / 2;
   const barPos = (b: number, j: number) => ({
     x: BARS.x0 + b * BARS.step + (j % 2) * BARS.col,
-    y: BARS.base - Math.floor(j / 2) * BARS.row - TAG.h * BARS.k - 3,
+    y: BARS.base - Math.floor(j / 2) * BARS.row - TAG.h * BARS.k - BAR_FOOT,
     k: BARS.k,
   });
   type Pos = { x: number; y: number; k: number };
@@ -252,7 +263,7 @@ export function PhysicalStage() {
   /* ---------- participants ---------- */
   const tagLayer = track(g, 0, [[S.GRID_GRAY, 0, 0.05, 1], [S.RECAP, 0, 0.2, 0]]);
   const colored = at(S.GRID_COLOR, 0.35, 0.65);
-  const filled = at(S.TREND, 0.36, 0.46); // bar 1: details fade, tags fill with color
+  const restyled = at(S.TREND, 0.36, 0.46); // bar 1: grid tags turn into chart tags
   const grayCaption = track(g, 0, [[S.GRID_GRAY, 0.6, 0.75, 1], [S.GRID_COLOR, 0, 0.2, 0]]);
   const colorCaption = track(g, 0, [[S.GRID_COLOR, 0.6, 0.75, 1], [S.TREND, 0, 0.1, 0]]);
 
@@ -325,7 +336,7 @@ export function PhysicalStage() {
               <StickerTube value={TROPONIN.man} color={MEN} {...sticker} />
             </Actor>
             <Actor {...tube(WOMAN_START, TUBE_BIG.womanX)}>
-              <StickerTube value={TROPONIN.woman} color={WOMEN} {...sticker} />
+              <StickerTube value={TROPONIN.woman} color={WOMEN} bloodTop={32.33} {...sticker} />
             </Actor>
           </g>
           {/* the 40 ng/L cutoff across both stickers; thicker line and solid label when zoomed in */}
@@ -440,8 +451,8 @@ export function PhysicalStage() {
                 const v = at(S.TREND, from, from + 0.08);
                 if (v <= 0) return null;
                 return (
-                  <g key={t.key} transform={`translate(${narrowX(t.bar.x, narrow)} ${t.bar.y - 70 * (1 - v)}) scale(${t.bar.k})`} opacity={v}>
-                    <NameTag fill={group} simple />
+                  <g key={t.key} transform={`translate(${tagX(t.bar.x, t.b, narrow)} ${t.bar.y - 70 * (1 - v)}) scale(${t.bar.k})`} opacity={v}>
+                    <ChartTag fill={group} />
                   </g>
                 );
               }
@@ -454,12 +465,12 @@ export function PhysicalStage() {
               const move = t.keep ? at(S.TREND, from, from + 0.18) : 0;
               const opacity = t.keep ? 1 : 1 - at(S.TREND, 0, 0.12);
               if (opacity <= 0) return null;
-              const x = lerp(t.grid.x, narrowX(t.bar.x, narrow), move);
+              const x = lerp(t.grid.x, tagX(t.bar.x, t.b, narrow), move);
               const y = lerp(t.grid.y, t.bar.y, move);
               return (
                 <g key={t.key} transform={`translate(${x} ${y}) scale(${lerp(t.grid.k, t.bar.k, move)})`} opacity={opacity}>
                   <g transform={away > 0 ? `translate(${scatter.dx * away} ${scatter.dy * away}) rotate(${scatter.rot * away} ${TAG.w / 2} ${TAG.h / 2})` : undefined}>
-                    <NameTag fill={blend("var(--gray-400)", group, Math.round(colored * 50) / 50)} flat={t.keep ? Math.round(filled * 50) / 50 : 0} />
+                    <NameTag fill={blend("var(--gray-400)", group, Math.round(colored * 50) / 50)} chart={t.keep ? Math.round(restyled * 50) / 50 : 0} />
                   </g>
                 </g>
               );
