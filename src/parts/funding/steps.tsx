@@ -33,6 +33,8 @@ export type FundingStep = {
    * card is half a screen up and is fully visible a little later (scroll-linked, so it rewinds too).
    */
   fadeIn?: boolean;
+  /** Ratio chart only: show just the conditions that mostly affect women or men (drop gender-neutral). */
+  focus?: boolean;
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
   align?: "left";
 };
@@ -120,8 +122,13 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   // Graphic-only step: the chart on its own after the text card has scrolled past.
   { id: "03-6b", scene: "ratio", source: MIRIN_SOURCE },
+  // Graphic-only step: gender-neutral conditions drop out, the 42 colored ones spread out and grow,
+  // so women's and men's conditions are easier to compare. Stays that way through 03-7.
+  { id: "03-6c", scene: "ratio", focus: true, source: MIRIN_SOURCE },
   {
     id: "03-7",
+    scene: "ratio",
+    focus: true,
     variant: "light",
     title: "The larger sum hides the gaps",
     body: [

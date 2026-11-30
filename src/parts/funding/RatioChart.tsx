@@ -27,14 +27,23 @@ const COLUMN_W = (CHART1.right - CHART1.left) / CONDITIONS.length;
 const y = (ratio: number) => BASE - (ratio / MAX) * (BASE - TOP);
 const Y1 = y(1);
 
-const ROWS = [...CONDITIONS]
-  .sort((a, b) => b.funding2019MillionUSD - a.funding2019MillionUSD)
-  .map((c, i) => ({
+const SORTED = [...CONDITIONS].sort((a, b) => b.funding2019MillionUSD - a.funding2019MillionUSD);
+const COLORED_COUNT = SORTED.filter((c) => c.category !== "gender-neutral").length; // 42
+const FOCUS_W = (CHART1.right - CHART1.left) / COLORED_COUNT;
+let colorIndex = 0;
+const ROWS = SORTED.map((c, i) => {
+  const colored = c.category !== "gender-neutral";
+  return {
     name: DISPLAY_NAME[c.condition] ?? c.condition,
     category: c.category,
     ratio: c.ratio2019,
+    colored,
+    /** x in the full chart (74 columns, same as the coin chart) */
     x: CHART1.left + (i + 0.5) * COLUMN_W,
-  }));
+    /** x in the focused chart: only the colored conditions, spread over the whole width */
+    xFocus: colored ? CHART1.left + (colorIndex++ + 0.5) * FOCUS_W : CHART1.left + (i + 0.5) * COLUMN_W,
+  };
+});
 
 const FILL_CLASS: Record<Category, string> = {
   "female-dominant": styles.fd,
@@ -53,13 +62,24 @@ const LEGEND: { cat: Category; label: string; x: number }[] = [
   { cat: "gender-neutral", label: "Gender-neutral", x: 726 },
 ];
 
-const BELOW = ROWS.filter((r) => r.ratio < 1).length;
-const HIGHEST = ROWS.reduce((a, b) => (b.ratio > a.ratio ? b : a));
-const LOWEST = ROWS.reduce((a, b) => (b.ratio < a.ratio ? b : a));
-const ARIA = `Dot chart of the funding ratio of ${ROWS.length} conditions, in the same order as the coin chart. A ratio of 1 means funding matches the study's burden-based benchmark. ${BELOW} conditions are below 1. ${HIGHEST.name} is highest at ${HIGHEST.ratio.toFixed(1)} and ${LOWEST.name} is lowest at ${LOWEST.ratio.toFixed(2)}.`;
+const summary = (rows: typeof ROWS, scope: string) => {
+  const below = rows.filter((r) => r.ratio < 1).length;
+  const highest = rows.reduce((a, b) => (b.ratio > a.ratio ? b : a));
+  const lowest = rows.reduce((a, b) => (b.ratio < a.ratio ? b : a));
+  return `Dot chart of the funding ratio of ${rows.length} ${scope}. A ratio of 1 means funding matches the study's burden-based benchmark. ${below} are below 1. ${highest.name} is highest at ${highest.ratio.toFixed(1)} and ${lowest.name} is lowest at ${lowest.ratio.toFixed(2)}.`;
+};
+const ARIA = summary(ROWS, "conditions, in the same order as the coin chart");
+const ARIA_FOCUS = summary(
+  ROWS.filter((r) => r.colored),
+  "conditions that mostly affect women or men (gender-neutral conditions are left out)",
+);
 
-/** Circles start on the benchmark line and slide to their own ratio when the chart becomes active. */
-export function RatioChart({ active }: { active: boolean }) {
+/**
+ * Circles start on the benchmark line and slide to their own ratio when the chart becomes active.
+ * With `focus` the gender-neutral conditions fade out and the 42 colored ones spread over the full
+ * width (and grow a little), so women's and men's conditions can be compared more easily.
+ */
+export function RatioChart({ active, focus = false }: { active: boolean; focus?: boolean }) {
   const ticks = Array.from({ length: MAX / 2 + 1 }, (_, k) => k * 2);
 
   return (
@@ -68,7 +88,7 @@ export function RatioChart({ active }: { active: boolean }) {
       viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
-      aria-label={ARIA}
+      aria-label={focus ? ARIA_FOCUS : ARIA}
       aria-hidden={!active}
       data-on={active ? true : undefined}
     >
@@ -101,11 +121,17 @@ export function RatioChart({ active }: { active: boolean }) {
         <text
           key={r.name}
           className={styles.name}
-          transform={`rotate(-90 ${r.x} ${BASE + 10})`}
-          x={r.x}
-          y={BASE + 10}
+          x={0}
+          y={0}
           dy="0.35em"
           textAnchor="end"
+          style={
+            {
+              transform: `translate(${(focus ? r.xFocus : r.x).toFixed(2)}px, ${BASE + 10}px) rotate(-90deg)`,
+              opacity: focus && !r.colored ? 0 : 1,
+              ["--td" as string]: focus ? "250ms" : "0ms",
+            } as CSSProperties
+          }
         >
           {r.name}
         </text>
@@ -121,29 +147,37 @@ export function RatioChart({ active }: { active: boolean }) {
           r={R}
           style={
             {
-              transform: `translate(${r.x.toFixed(2)}px, ${(active ? y(r.ratio) : Y1).toFixed(2)}px)`,
-              transitionDelay: `${active ? i * 12 : 0}ms`,
+              transform: `translate(${(focus ? r.xFocus : r.x).toFixed(2)}px, ${(active ? y(r.ratio) : Y1).toFixed(2)}px) scale(${focus && r.colored ? 1.25 : 1})`,
+              opacity: focus && !r.colored ? 0 : 1,
+              // entrance: stagger left to right; focusing: gender-neutral fade first, the rest move after
+              ["--td" as string]: focus ? "250ms" : active ? `${i * 12}ms` : "0ms",
             } as CSSProperties
           }
         />
       ))}
 
       {/* legend */}
-      <text className={styles.legendTitle} x={22} y={28}>
+      <text className={styles.legendTitle} x={22} y={28} data-off={focus ? true : undefined}>
         2019 · Funding ratio · 74 Diseases
       </text>
+      <text className={styles.legendTitle} x={22} y={28} data-off={focus ? undefined : true}>
+        2019 · Funding ratio · 42 female- and male-category diseases
+      </text>
       {LEGEND.map((l) => (
-        <g key={l.cat}>
+        <g key={l.cat} className={styles.swap} data-off={focus && l.cat === "gender-neutral" ? true : undefined}>
           <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={l.x} cy={52} r={6.5} />
           <text className={styles.legendText} x={l.x + 18} y={58}>
             {l.label}
           </text>
         </g>
       ))}
-      <rect className={styles.legendBand} x={869} y={46} width={16} height={13} />
-      <text className={styles.legendText} x={893} y={58}>
-        Below the benchmark (ratio &lt; 1)
-      </text>
+      {/* the "below the benchmark" entry moves left to close the gap left by the gender-neutral entry */}
+      <g className={styles.shift} style={{ transform: focus ? "translateX(-143px)" : "none" }}>
+        <rect className={styles.legendBand} x={869} y={46} width={16} height={13} />
+        <text className={styles.legendText} x={893} y={58}>
+          Below the benchmark (ratio &lt; 1)
+        </text>
+      </g>
     </svg>
   );
 }

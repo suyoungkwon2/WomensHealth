@@ -13,6 +13,8 @@ const LAST_STAGE = Math.max(...FUNDING_STEPS.map((s) => s.chart ?? 0)) as CoinSt
 const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
 /** The step whose scene fades in while the step before it scrolls away. */
 const FADE_STEP = FUNDING_STEPS.findIndex((s) => s.fadeIn);
+/** From this step on the ratio chart shows only the colored conditions. */
+const FOCUS_FROM = FUNDING_STEPS.findIndex((s) => s.focus);
 
 /**
  * Scroll progress (0 → 1) through the tall "scrub" step, written to the CSS variable --p.
@@ -138,7 +140,7 @@ export function FundingGraphic({ step }: { step: number }) {
         data-active={scene === "ratio" || undefined}
         aria-hidden={scene !== "ratio"}
       >
-        <RatioChart active={scene === "ratio"} />
+        <RatioChart active={scene === "ratio"} focus={FOCUS_FROM >= 0 && step >= FOCUS_FROM} />
       </div>
 
       {FUNDING_STEPS.map((s, i) =>
