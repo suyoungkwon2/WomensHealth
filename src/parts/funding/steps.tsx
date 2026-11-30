@@ -22,6 +22,8 @@ export type FundingStep = {
    *   undefined → empty placeholder slot (graphic not built yet)
    */
   chart?: 0 | CoinStage;
+  /** Make this step tall; scrolling through it drives the chart animation (see FundingGraphic). */
+  scrub?: boolean;
 };
 
 const MIRIN_SOURCE = (
@@ -49,14 +51,13 @@ export const FUNDING_STEPS: FundingStep[] = [
   // Graphic-only steps between 03-1 and 03-2: coin chart builds up as the reader scrolls.
   { id: "chart-1", chart: 1, source: MIRIN_SOURCE }, // every condition, gray coins
   { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
-  // Colored coins fall into female / male stacks. Every category moves in every step, one third
-  // of each stack at a time (bottom first), so the two stacks grow together (chart 2):
-  { id: "chart-2a", chart: 3, source: MIRIN_SOURCE },
-  { id: "chart-2b", chart: 4, source: MIRIN_SOURCE },
-  { id: "chart-2c", chart: 5, source: MIRIN_SOURCE },
+  // One tall step: scrolling through it plays the whole fall, and stops when the reader stops.
+  // The colored stacks fly over, grow to the large coin and drop onto one female and one male pile
+  // (chart 2). Axes and labels come back after the coins have landed.
+  { id: "chart-2", chart: 3, scrub: true, source: MIRIN_SOURCE },
   {
     id: "03-2",
-    chart: 5, // chart 2 stays on stage while the text quotes its totals
+    chart: 3, // chart 2 stays on stage while the text quotes its totals
     variant: "light",
     title: "The funding numbers look reassuring",
     body: [

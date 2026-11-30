@@ -9,6 +9,7 @@ import {
 } from "@/components";
 import { FundingGraphic } from "./funding/FundingGraphic";
 import { FUNDING_STEPS } from "./funding/steps";
+import styles from "./funding/Funding.module.css";
 
 /**
  * Part: Funding. Owner edits ONLY this file (plus new files under src/parts/funding/).
@@ -30,7 +31,7 @@ export function FundingPart() {
         }}
       </ScrollyStage>
       {FUNDING_STEPS.map((s) => (
-        <ScrollyStep key={s.id}>
+        <ScrollyStep key={s.id} className={s.scrub ? styles.scrub : undefined}>
           {s.title && (
             <TextOverlay variant={s.variant} title={s.title}>
               {s.body?.map((p, j) => <p key={j}>{p}</p>)}

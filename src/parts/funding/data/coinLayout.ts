@@ -31,10 +31,16 @@ export const LARGE: CoinSize = { rx: 20, ry: 6.4, step: 3.5, ridge: 0.7 };
 
 /** How high above its landing spot a block hovers before it drops. */
 export const HOVER = 120;
-/** Chart 2 is built in this many scroll steps; every category moves in every step. */
-export const BATCHES = 3;
-/** First scroll stage in which blocks fall (stages 1 and 2 are chart 1 and chart 1b). */
-export const FIRST_FALL_STAGE = 3;
+
+/**
+ * Chart 2 is scrubbed by scroll: progress p runs 0 → 1 over one tall scroll step.
+ *   0 … AXES_OUT      axes, labels and legend of chart 1 fade out (only coins stay)
+ *   MOVE_START … MOVE_END   every block flies over, grows to the large coin, and drops
+ *   AXES_IN … 1       axes, totals and legend of chart 2 fade in
+ * Blocks start one after another (bottom of each stack first) but their flights overlap, so the
+ * two piles build up in one continuous motion.
+ */
+export const MOTION = { axesOut: 0.08, moveStart: 0.1, moveEnd: 0.88, flight: 0.45, axesIn: 0.9 } as const;
 
 export type Group = "female" | "male" | "neutral";
 
@@ -53,10 +59,9 @@ export type Block = {
   /** Block origin = bottom-center of the block, in chart 1 and in chart 2. */
   p1: { x: number; y: number };
   p2: { x: number; y: number };
-  /** Scroll stage in which this block falls onto its stack (Infinity = never, gray coins). */
-  fallStage: number;
-  /** Position within its batch; staggers the fall so blocks land one after another. */
-  order: number;
+  /** Scroll progress (0–1) at which this block starts moving, and how much progress its flight takes. */
+  start: number;
+  span: number;
 };
 
 export type Column = { condition: string; funding: number; x: number; topY: number };
@@ -117,18 +122,16 @@ function build() {
       thicknesses,
       p1: { x: x1, y: CHART1.base },
       p2: { x: x1, y: CHART1.base },
-      fallStage: Infinity,
-      order: 0,
+      start: 2, // gray coins never move; they fade out
+      span: 1,
     };
 
     if (group !== "neutral") {
-      // Split every stack into BATCHES slices (bottom to top). Female and male slices fall in the
-      // same scroll step, so both stacks grow together.
+      // Blocks leave one after another, bottom of the stack first; female and male stacks run in parallel.
       const rank = rankOf.get(c.condition)!;
-      const per = Math.ceil(groupSize[group] / BATCHES);
-      const batch = Math.min(BATCHES - 1, Math.floor(rank / per));
-      block.fallStage = FIRST_FALL_STAGE + batch;
-      block.order = rank - batch * per;
+      const r = groupSize[group] > 1 ? rank / (groupSize[group] - 1) : 0;
+      block.span = MOTION.flight;
+      block.start = MOTION.moveStart + r * (MOTION.moveEnd - MOTION.moveStart - MOTION.flight);
       block.p2 = { x: STACK_X[group] + wobble(i), y: CHART2.base - fill[group] };
       fill[group] += height;
       count[group] += 1;

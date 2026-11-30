@@ -1,11 +1,57 @@
 "use client";
 
+import { useEffect, useRef, type CSSProperties } from "react";
 import { CoinChart, type CoinStage } from "./CoinChart";
 import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
 const FIRST_CHART_STEP = FUNDING_STEPS.findIndex((s) => s.chart);
 const LAST_STAGE = Math.max(...FUNDING_STEPS.map((s) => s.chart ?? 0)) as CoinStage;
+/** The tall step whose scroll distance scrubs the coin animation. */
+const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
+
+/**
+ * Scroll progress (0 → 1) through the tall "scrub" step, written to the CSS variable --p.
+ *
+ * Team guide says to avoid scroll listeners and drive graphics with `step`. That fits animations that
+ * play once per step; this graphic has to follow the reader's scroll position instead (it stops when
+ * scrolling stops and rewinds when scrolling up). To keep it cheap there is no React state: one passive
+ * listener, throttled with requestAnimationFrame, writes a single CSS variable, and all motion is
+ * computed from it in CoinChart.module.css.
+ */
+function useScrubProgress(target: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const host = target.current;
+    const section = document.getElementById("funding");
+    const step = section?.querySelectorAll<HTMLElement>("[data-scrolly-step]")[SCRUB_STEP];
+    if (!host || !step) return;
+
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let frame = 0;
+
+    const update = () => {
+      frame = 0;
+      const rect = step.getBoundingClientRect();
+      const length = rect.height - window.innerHeight; // distance during which the stage is pinned
+      let p = length > 0 ? -rect.top / length : 0;
+      p = Math.min(1, Math.max(0, p));
+      if (reduce.matches) p = p < 0.5 ? 0 : 1; // no in-between frames for reduced motion
+      host.style.setProperty("--p", p.toFixed(4));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [target]);
+}
 
 /**
  * Pinned graphic for the Funding part.
@@ -19,9 +65,17 @@ export function FundingGraphic({ step }: { step: number }) {
   // When the chart is hidden, keep it in the stage it was last in so it fades out in place.
   const stage: CoinStage = chart ? chart : step < FIRST_CHART_STEP ? 1 : LAST_STAGE;
 
+  const chartScene = useRef<HTMLDivElement>(null);
+  useScrubProgress(chartScene);
+
   return (
     <div className={styles.root}>
-      <div className={styles.scene} data-active={chart ? true : undefined}>
+      <div
+        ref={chartScene}
+        className={styles.scene}
+        data-active={chart ? true : undefined}
+        style={{ ["--p" as string]: 0 } as CSSProperties}
+      >
         <CoinChart stage={stage} visible={Boolean(chart)} />
       </div>
 

@@ -21,18 +21,15 @@ import styles from "./CoinChart.module.css";
 /**
  * 1 = every condition as a gray coin stack (chart 1)
  * 2 = coins take their sex-dominance color (chart 1b)
- * 3 / 4 / 5 = the colored stacks fly over, grow, and drop onto the female and male stacks.
- *     Each step moves one third of every stack (bottom first), so both stacks grow together
- *     and the semidominant (lighter) blocks end up on top. Gray coins fade out at stage 3.
+ * 3 = the colored stacks drop into one female and one male pile (chart 2). This stage is scrubbed by
+ *     scroll: the parent sets the CSS variable --p (0 → 1) and everything below is computed from it.
  */
-export type CoinStage = 1 | 2 | 3 | 4 | 5;
+export type CoinStage = 1 | 2 | 3;
 
 const ARIA: Record<CoinStage, string> = {
   1: "Coin stacks showing 2019 NIH funding for 74 conditions, sorted from highest to lowest. One coin is 100 million US dollars. Cancer is highest at 6.5 billion dollars.",
   2: "The same coin stacks colored by how strongly each condition affects women or men: female-dominant, female-semidominant, male-dominant, male-semidominant, or gender-neutral.",
-  3: "The colored stacks start to drop into two piles, one for conditions that mostly affect women and one for conditions that mostly affect men.",
-  4: "More stacks drop onto the two piles.",
-  5: "The two piles are complete. The 26 conditions that mostly affect women total 10.8 billion dollars; the 16 that mostly affect men total 10.2 billion dollars.",
+  3: "The colored stacks drop into two piles. The 26 conditions that mostly affect women total 10.8 billion dollars; the 16 that mostly affect men total 10.2 billion dollars. Semidominant conditions sit on top of dominant ones.",
 };
 
 const PALETTE: Record<Category, string> = {
@@ -122,10 +119,6 @@ function Swatch({ x, y, className }: { x: number; y: number; className: string }
   return <use href={`#${ID_SMALL}`} x={x} y={y} className={className} />;
 }
 
-function px(n: number) {
-  return `${n.toFixed(2)}px`;
-}
-
 export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boolean }) {
   const grid1 = Array.from({ length: CHART1.maxBillion + 1 }, (_, k) => k);
   const grid2 = Array.from({ length: CHART2.maxBillion / 2 + 1 }, (_, k) => k * 2);
@@ -141,11 +134,13 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
       role="img"
       aria-label={ARIA[stage]}
       aria-hidden={!visible}
+      style={{ ["--H" as string]: HOVER } as CSSProperties}
     >
       <Defs />
 
-      {/* Axes: chart 1 / 1b */}
-      <g className={styles.show} data-on={on(stage < 3)}>
+      {/* Everything that belongs to chart 1 / 1b fades out as soon as the coins start to move */}
+      <g className={styles.early}>
+      <g>
         {grid1.map((k) => {
           const y = CHART1.base - k * UNIT_PER_BILLION;
           return (
@@ -159,61 +154,35 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
         })}
       </g>
 
-      {/* Axes: chart 2 */}
-      <g className={styles.show} data-on={on(stage >= 3)}>
-        {grid2.map((k) => {
-          const y = CHART2.base - k * UNIT_PER_BILLION;
-          return (
-            <g key={k}>
-              <line className={k === 0 ? styles.axis : styles.grid} x1={CHART2.left} x2={CHART2.right} y1={y} y2={y} />
-              <text className={styles.tick} x={CHART2.left - 10} y={y} dy="0.35em" textAnchor="end">
-                {k === 0 ? "$0" : `$${k}B`}
-              </text>
-            </g>
-          );
-        })}
       </g>
 
-      {/* Blocks of coins, one per condition. Three nested groups move independently:
-          x (glide), y1 (lift to the hover height), y2 (the drop). */}
+      {/* Blocks of coins, one per condition. While p moves 0 → 1 each colored block flies to its
+          pile (see CoinChart.module.css); the numbers it needs are passed as CSS variables. */}
       <g>
         {LAYOUT.blocks.map((b) => {
           const colored = b.group !== "neutral";
-          const fallen = stage >= b.fallStage;
-          // From stage 3 the chart uses chart 2's axis, so blocks that haven't moved yet go down with
-          // it and keep standing on $0 (their heights stay readable against the axis).
-          const groundY = stage >= 3 ? CHART2.base : CHART1.base;
-          const x = fallen ? b.p2.x : b.p1.x;
-          const y1 = fallen ? b.p2.y - HOVER : groundY;
-          const y2 = fallen ? HOVER : 0;
-
-          const wait = b.order * 130; // blocks of one batch land one after another
-          const glide = fallen ? wait : 0; // glide + lift start first when falling …
-          const drop = fallen ? wait + 900 : 0; // … and the drop comes after them
-          const growDelay = fallen ? wait + 100 : 0;
-
-          const delay = (ms: number): CSSProperties => ({ transitionDelay: `${ms}ms` });
+          const vars = {
+            ["--x0" as string]: b.p1.x.toFixed(2),
+            ["--y0" as string]: b.p1.y.toFixed(2),
+            ["--x1" as string]: b.p2.x.toFixed(2),
+            ["--y1" as string]: b.p2.y.toFixed(2),
+            ["--s" as string]: b.start.toFixed(4),
+            ["--w" as string]: b.span.toFixed(4),
+          } as CSSProperties;
           return (
-            <g
-              key={b.id}
-              className={styles.bx}
-              data-group={b.group}
-              style={{ transform: `translateX(${px(x)})`, ...delay(glide) }}
-            >
-              <g className={styles.by1} style={{ transform: `translateY(${px(y1)})`, ...delay(glide) }}>
-                <g className={styles.by2} style={{ transform: `translateY(${px(y2)})`, ...delay(drop) }}>
-                  {/* Small coins: gray, with the colored version fading in at stage 2 */}
-                  <g className={styles.small} data-fallen={on(fallen && colored)} style={delay(growDelay)}>
-                    <Coins block={b} size="small" className={PALETTE["gender-neutral"]} />
-                    {colored && <Coins block={b} size="small" className={`${PALETTE[b.category]} ${styles.tint}`} />}
-                  </g>
-                  {/* Large coins replace them while the block is in the air */}
-                  {colored && (
-                    <g className={styles.large} data-fallen={on(fallen)} style={delay(growDelay)}>
-                      <Coins block={b} size="large" className={PALETTE[b.category]} />
-                    </g>
-                  )}
+            <g key={b.id} className={styles.block} data-group={b.group} style={vars}>
+              <g className={styles.pos}>
+                {/* Small coins: gray, with the colored version fading in at stage 2 */}
+                <g className={styles.small}>
+                  <Coins block={b} size="small" className={PALETTE["gender-neutral"]} />
+                  {colored && <Coins block={b} size="small" className={`${PALETTE[b.category]} ${styles.tint}`} />}
                 </g>
+                {/* Large coins take over while the block is in the air */}
+                {colored && (
+                  <g className={styles.large}>
+                    <Coins block={b} size="large" className={PALETTE[b.category]} />
+                  </g>
+                )}
               </g>
             </g>
           );
@@ -221,7 +190,8 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
       </g>
 
       {/* Labels: chart 1 / 1b */}
-      <g className={`${styles.show} ${styles.columnLabels}`} data-on={on(stage < 3)}>
+      <g className={styles.early}>
+      <g className={styles.columnLabels}>
         {LAYOUT.columns.map((c) => (
           <g key={c.condition}>
             <text
@@ -247,33 +217,14 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
         ))}
       </g>
 
-      {/* Labels: chart 2 */}
-      {LAYOUT.totals.map((t) => (
-        <g key={t.group}>
-          <g className={styles.show} data-on={on(stage >= 3)}>
-            <text className={styles.colName} x={t.x} y={CHART2.base + 32} textAnchor="middle">
-              {t.group === "female" ? "Female-dominant + semidominant" : "Male-dominant + semidominant"}
-            </text>
-            <text className={styles.colSub} x={t.x} y={CHART2.base + 54} textAnchor="middle">
-              {t.count} conditions
-            </text>
-          </g>
-          <g className={styles.show} data-on={on(stage >= 5)}>
-            <text className={styles.total} x={t.x} y={t.topY - 26} textAnchor="middle">
-              {formatMoney(t.funding)}
-            </text>
-          </g>
-        </g>
-      ))}
-
-      {/* Legends */}
+      {/* Legend of chart 1 / 1b */}
       <g className={styles.show} data-on={on(stage === 1)}>
         <text className={styles.legendTitle} x={22} y={28}>2019 · USD · 74 Diseases</text>
         <Swatch x={38} y={52} className={styles.cGray} />
-        <text className={styles.legendText} x={56} y={58} >1 coin = $100 million</text>
+        <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
       </g>
 
-      <g className={styles.show} data-on={on(stage === 2)}>
+      <g className={styles.show} data-on={on(stage >= 2)}>
         <text className={styles.legendTitle} x={22} y={28}>2019 · USD · 74 Diseases by sex dominance</text>
         <Swatch x={38} y={52} className={styles.cGray} />
         <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
@@ -288,19 +239,52 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
         <Swatch x={942} y={52} className={styles.cGray} />
         <text className={styles.legendText} x={960} y={58}>Gender-neutral</text>
       </g>
+      </g>
 
-      <g className={styles.show} data-on={on(stage >= 3)}>
-        <text className={styles.legendTitle} x={22} y={28}>2019 · USD · Sum of reported category funding</text>
-        <Swatch x={38} y={52} className={styles.cGray} />
-        <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
-        <Swatch x={262} y={52} className={styles.cFemale} />
-        <text className={styles.legendText} x={280} y={58}>Female-dominant</text>
-        <Swatch x={432} y={52} className={styles.cFemaleLight} />
-        <text className={styles.legendText} x={450} y={58}>Female-semidominant</text>
-        <Swatch x={622} y={52} className={styles.cMale} />
-        <text className={styles.legendText} x={640} y={58}>Male-dominant</text>
-        <Swatch x={762} y={52} className={styles.cMaleLight} />
-        <text className={styles.legendText} x={780} y={58}>Male-semidominant</text>
+      {/* Everything that belongs to chart 2 appears only after the coins have landed */}
+      <g className={styles.late}>
+      <g>
+        {grid2.map((k) => {
+          const y = CHART2.base - k * UNIT_PER_BILLION;
+          return (
+            <g key={k}>
+              <line className={k === 0 ? styles.axis : styles.grid} x1={CHART2.left} x2={CHART2.right} y1={y} y2={y} />
+              <text className={styles.tick} x={CHART2.left - 10} y={y} dy="0.35em" textAnchor="end">
+                {k === 0 ? "$0" : `$${k}B`}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+
+
+        {LAYOUT.totals.map((t) => (
+          <g key={t.group}>
+            <text className={styles.colName} x={t.x} y={CHART2.base + 32} textAnchor="middle">
+              {t.group === "female" ? "Female-dominant + semidominant" : "Male-dominant + semidominant"}
+            </text>
+            <text className={styles.colSub} x={t.x} y={CHART2.base + 54} textAnchor="middle">
+              {t.count} conditions
+            </text>
+            <text className={styles.total} x={t.x} y={t.topY - 26} textAnchor="middle">
+              {formatMoney(t.funding)}
+            </text>
+          </g>
+        ))}
+
+        <g>
+          <text className={styles.legendTitle} x={22} y={28}>2019 · USD · Sum of reported category funding</text>
+          <Swatch x={38} y={52} className={styles.cGray} />
+          <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
+          <Swatch x={262} y={52} className={styles.cFemale} />
+          <text className={styles.legendText} x={280} y={58}>Female-dominant</text>
+          <Swatch x={432} y={52} className={styles.cFemaleLight} />
+          <text className={styles.legendText} x={450} y={58}>Female-semidominant</text>
+          <Swatch x={622} y={52} className={styles.cMale} />
+          <text className={styles.legendText} x={640} y={58}>Male-dominant</text>
+          <Swatch x={762} y={52} className={styles.cMaleLight} />
+          <text className={styles.legendText} x={780} y={58}>Male-semidominant</text>
+        </g>
       </g>
     </svg>
   );

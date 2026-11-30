@@ -1,0 +1,5 @@
+/* The step that scrubs the coin animation is several screens tall, so the reader controls the pace.
+   `div.scrub` beats the shared `.step` rule (min-height: 100dvh) on specificity. */
+div.scrub {
+  min-height: 450dvh;
+}
