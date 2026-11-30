@@ -4,47 +4,58 @@ import type { CSSProperties } from "react";
 import {
   CHART1,
   CHART2,
-  COIN_RX_UNITS,
-  COIN_RY_UNITS,
+  COIN_RX,
+  COIN_RY,
   LAYOUT,
+  STACK_SCALE,
   UNIT_PER_BILLION,
   VIEW,
   formatMoney,
-  type Coin,
+  type Block,
 } from "./data/coinLayout";
 import styles from "./CoinChart.module.css";
 
 /**
  * 1 = every condition as a gray coin stack (chart 1)
  * 2 = coins take their sex-dominance color (chart 1b)
- * 3 = colored coins fall into one female and one male stack (chart 2); gray coins fade out
+ * 3 = female-dominant conditions fall into the female stack (gray coins fade out)
+ * 4 = female-semidominant conditions land on top of them
+ * 5 = male-dominant conditions fall into the male stack
+ * 6 = male-semidominant conditions land on top of them (chart 2 complete)
  */
-export type CoinStage = 1 | 2 | 3;
-
-const RX = COIN_RX_UNITS;
-const RY = COIN_RY_UNITS;
+export type CoinStage = 1 | 2 | 3 | 4 | 5 | 6;
 
 const ARIA: Record<CoinStage, string> = {
   1: "Coin stacks showing 2019 NIH funding for 74 conditions, sorted from highest to lowest. One coin is 100 million US dollars. Cancer is highest at 6.5 billion dollars.",
   2: "The same coin stacks colored by how strongly each condition affects women or men: female-dominant, female-semidominant, male-dominant, male-semidominant, or gender-neutral.",
-  3: "Two coin stacks: conditions that mostly affect women total 10.8 billion dollars across 26 conditions, and conditions that mostly affect men total 10.2 billion dollars across 16 conditions.",
+  3: "Female-dominant conditions gather into one stack of coins.",
+  4: "Female-semidominant conditions are added on top. Together, the 26 conditions that mostly affect women total 10.8 billion dollars.",
+  5: "Male-dominant conditions gather into a second stack of coins.",
+  6: "Male-semidominant conditions are added on top. Together, the 16 conditions that mostly affect men total 10.2 billion dollars.",
 };
 
-function coinStyle(c: Coin, stage: CoinStage): CSSProperties {
-  const p = stage === 3 && c.group !== "neutral" ? c.p2 : c.p1;
+function blockStyle(b: Block, stage: CoinStage): CSSProperties {
+  const fallen = stage >= b.fallStage;
+  // From stage 3 the chart uses chart 2's axis, so blocks that haven't moved yet drop down
+  // with it and keep standing on $0 (their heights stay readable against the axis).
+  const p = fallen ? b.p2 : stage >= 3 ? { x: b.p1.x, y: CHART2.base } : b.p1;
   return {
-    transform: `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px) scale(${p.sx.toFixed(3)}, 1)`,
-    // Bottom coins land first; upper coins follow.
-    ["--fall" as string]: `${Math.min(c.rank * 7, 900)}ms`,
+    transform: `translate(${p.x.toFixed(2)}px, ${p.y.toFixed(2)}px)`,
+    // Faces grow by the same factor in both directions, so coins keep their round shape.
+    ["--s" as string]: fallen ? STACK_SCALE : 1,
+    // Blocks of one category land one after another.
+    ["--fall" as string]: fallen ? `${Math.min(b.order * 45, 900)}ms` : "0ms",
   };
 }
 
-function CoinShape({ t }: { t: number }) {
+/** One coin: bottom rim, side wall, top face. Local origin = center of the top face. */
+function Coin({ y, t }: { y: number; t: number }) {
   return (
-    <>
-      <path className={styles.side} d={`M ${-RX} 0 L ${-RX} ${t} A ${RX} ${RY} 0 0 0 ${RX} ${t} L ${RX} 0 Z`} />
-      <ellipse className={styles.top} cx={0} cy={0} rx={RX} ry={RY} />
-    </>
+    <g transform={`translate(0 ${y})`}>
+      <ellipse className={`${styles.face} ${styles.side}`} cx={0} cy={t} rx={COIN_RX} ry={COIN_RY} />
+      <rect className={`${styles.wall} ${styles.side}`} x={-COIN_RX} y={0} width={COIN_RX * 2} height={t} />
+      <ellipse className={`${styles.face} ${styles.top}`} cx={0} cy={0} rx={COIN_RX} ry={COIN_RY} />
+    </g>
   );
 }
 
@@ -52,7 +63,9 @@ function CoinShape({ t }: { t: number }) {
 function Swatch({ x, y, kind }: { x: number; y: number; kind: string }) {
   return (
     <g className={`${styles.swatch} ${styles[`sw_${kind}`]}`} transform={`translate(${x} ${y})`}>
-      <CoinShape t={4} />
+      <ellipse className={styles.side} cx={0} cy={4} rx={COIN_RX} ry={COIN_RY} />
+      <rect className={styles.side} x={-COIN_RX} y={0} width={COIN_RX * 2} height={4} />
+      <ellipse className={styles.top} cx={0} cy={0} rx={COIN_RX} ry={COIN_RY} />
     </g>
   );
 }
@@ -60,12 +73,13 @@ function Swatch({ x, y, kind }: { x: number; y: number; kind: string }) {
 export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boolean }) {
   const grid1 = Array.from({ length: CHART1.maxBillion + 1 }, (_, k) => k);
   const grid2 = Array.from({ length: CHART2.maxBillion / 2 + 1 }, (_, k) => k * 2);
+  const on = (cond: boolean) => (cond ? true : undefined);
 
   return (
     <svg
       className={styles.chart}
       data-stage={stage}
-      data-visible={visible || undefined}
+      data-visible={on(visible)}
       viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
       preserveAspectRatio="xMidYMid meet"
       role="img"
@@ -73,7 +87,7 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
       aria-hidden={!visible}
     >
       {/* Axes: chart 1 / 1b */}
-      <g className={styles.fade1}>
+      <g className={styles.show} data-on={on(stage < 3)}>
         {grid1.map((k) => {
           const y = CHART1.base - k * UNIT_PER_BILLION;
           return (
@@ -88,7 +102,7 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
       </g>
 
       {/* Axes: chart 2 */}
-      <g className={styles.fade2}>
+      <g className={styles.show} data-on={on(stage >= 3)}>
         {grid2.map((k) => {
           const y = CHART2.base - k * UNIT_PER_BILLION;
           return (
@@ -102,17 +116,29 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
         })}
       </g>
 
-      {/* Coins */}
+      {/* Blocks of coins, one per condition */}
       <g>
-        {LAYOUT.coins.map((c) => (
-          <g key={c.id} className={styles.coin} data-cat={c.category} data-group={c.group} style={coinStyle(c, stage)}>
-            <CoinShape t={c.thickness} />
-          </g>
-        ))}
+        {LAYOUT.blocks.map((b) => {
+          let h = 0;
+          return (
+            <g
+              key={b.id}
+              className={styles.block}
+              data-cat={b.category}
+              data-group={b.group}
+              style={blockStyle(b, stage)}
+            >
+              {b.thicknesses.map((t, k) => {
+                h += t;
+                return <Coin key={k} y={-h} t={t} />;
+              })}
+            </g>
+          );
+        })}
       </g>
 
       {/* Labels: chart 1 / 1b */}
-      <g className={`${styles.fade1} ${styles.columnLabels}`}>
+      <g className={`${styles.show} ${styles.columnLabels}`} data-on={on(stage < 3)}>
         {LAYOUT.columns.map((c) => (
           <g key={c.condition}>
             <text
@@ -138,54 +164,64 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
         ))}
       </g>
 
-      {/* Labels: chart 2 */}
-      <g className={styles.fade2}>
-        {LAYOUT.totals.map((t) => (
+      {/* Labels: chart 2 (each stack is labeled once both of its layers have landed) */}
+      {LAYOUT.totals.map((t) => {
+        const done = t.group === "female" ? stage >= 4 : stage >= 6;
+        const started = t.group === "female" ? stage >= 3 : stage >= 5;
+        return (
           <g key={t.group}>
-            <text className={styles.total} x={t.x} y={t.topY - 16} textAnchor="middle">
-              {formatMoney(t.funding)}
-            </text>
-            <text className={styles.colName} x={t.x} y={CHART2.base + 28} textAnchor="middle">
-              {t.group === "female" ? "Female-dominant + semidominant" : "Male-dominant + semidominant"}
-            </text>
-            <text className={styles.colSub} x={t.x} y={CHART2.base + 48} textAnchor="middle">
-              {t.count} conditions
-            </text>
+            <g className={styles.show} data-on={on(started)}>
+              <text className={styles.colName} x={t.x} y={CHART2.base + 30} textAnchor="middle">
+                {t.group === "female" ? "Female-dominant + semidominant" : "Male-dominant + semidominant"}
+              </text>
+              <text className={styles.colSub} x={t.x} y={CHART2.base + 52} textAnchor="middle">
+                {t.count} conditions
+              </text>
+            </g>
+            <g className={styles.show} data-on={on(done)}>
+              <text className={styles.total} x={t.x} y={t.topY - 22} textAnchor="middle">
+                {formatMoney(t.funding)}
+              </text>
+            </g>
           </g>
-        ))}
-      </g>
+        );
+      })}
 
       {/* Legends */}
-      <g className={styles.legend1}>
+      <g className={styles.show} data-on={on(stage === 1)}>
         <text className={styles.legendTitle} x={22} y={26}>2019 · USD · 74 Diseases</text>
-        <Swatch x={30} y={48} kind="neutral" />
-        <text className={styles.legendText} x={46} y={48} dy="0.35em">1 coin = $100 million</text>
+        <Swatch x={30} y={52} kind="neutral" />
+        <text className={styles.legendText} x={46} y={52} dy="0.35em">1 coin = $100 million</text>
       </g>
 
-      <g className={styles.legend2}>
+      <g className={styles.show} data-on={on(stage === 2)}>
         <text className={styles.legendTitle} x={22} y={26}>2019 · USD · 74 Diseases by sex dominance</text>
-        <Swatch x={30} y={48} kind="neutral" />
-        <text className={styles.legendText} x={46} y={48} dy="0.35em">1 coin = $100 million</text>
-        <Swatch x={212} y={48} kind="fd" />
-        <text className={styles.legendText} x={228} y={48} dy="0.35em">Female-dominant</text>
-        <Swatch x={352} y={48} kind="fs" />
-        <text className={styles.legendText} x={368} y={48} dy="0.35em">Female-semidominant</text>
-        <Swatch x={512} y={48} kind="md" />
-        <text className={styles.legendText} x={528} y={48} dy="0.35em">Male-dominant</text>
-        <Swatch x={632} y={48} kind="ms" />
-        <text className={styles.legendText} x={648} y={48} dy="0.35em">Male-semidominant</text>
-        <Swatch x={802} y={48} kind="neutral" />
-        <text className={styles.legendText} x={818} y={48} dy="0.35em">Gender-neutral</text>
+        <Swatch x={30} y={52} kind="neutral" />
+        <text className={styles.legendText} x={46} y={52} dy="0.35em">1 coin = $100 million</text>
+        <Swatch x={222} y={52} kind="fd" />
+        <text className={styles.legendText} x={238} y={52} dy="0.35em">Female-dominant</text>
+        <Swatch x={372} y={52} kind="fs" />
+        <text className={styles.legendText} x={388} y={52} dy="0.35em">Female-semidominant</text>
+        <Swatch x={542} y={52} kind="md" />
+        <text className={styles.legendText} x={558} y={52} dy="0.35em">Male-dominant</text>
+        <Swatch x={672} y={52} kind="ms" />
+        <text className={styles.legendText} x={688} y={52} dy="0.35em">Male-semidominant</text>
+        <Swatch x={842} y={52} kind="neutral" />
+        <text className={styles.legendText} x={858} y={52} dy="0.35em">Gender-neutral</text>
       </g>
 
-      <g className={styles.legend3}>
+      <g className={styles.show} data-on={on(stage >= 3)}>
         <text className={styles.legendTitle} x={22} y={26}>2019 · USD · Sum of reported category funding</text>
-        <Swatch x={30} y={48} kind="neutral" />
-        <text className={styles.legendText} x={46} y={48} dy="0.35em">1 coin = $100 million</text>
-        <Swatch x={212} y={48} kind="fd" />
-        <text className={styles.legendText} x={228} y={48} dy="0.35em">Female-dominant &amp; -semidominant</text>
-        <Swatch x={452} y={48} kind="md" />
-        <text className={styles.legendText} x={468} y={48} dy="0.35em">Male-dominant &amp; -semidominant</text>
+        <Swatch x={30} y={52} kind="neutral" />
+        <text className={styles.legendText} x={46} y={52} dy="0.35em">1 coin = $100 million</text>
+        <Swatch x={222} y={52} kind="fd" />
+        <text className={styles.legendText} x={238} y={52} dy="0.35em">Female-dominant</text>
+        <Swatch x={372} y={52} kind="fs" />
+        <text className={styles.legendText} x={388} y={52} dy="0.35em">Female-semidominant</text>
+        <Swatch x={542} y={52} kind="md" />
+        <text className={styles.legendText} x={558} y={52} dy="0.35em">Male-dominant</text>
+        <Swatch x={672} y={52} kind="ms" />
+        <text className={styles.legendText} x={688} y={52} dy="0.35em">Male-semidominant</text>
       </g>
     </svg>
   );

@@ -49,10 +49,14 @@ export const FUNDING_STEPS: FundingStep[] = [
   // Graphic-only steps between 03-1 and 03-2: coin chart builds up as the reader scrolls.
   { id: "chart-1", chart: 1, source: MIRIN_SOURCE }, // every condition, gray coins
   { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
-  { id: "chart-2", chart: 3, source: MIRIN_SOURCE }, // colored coins fall into female / male stacks
+  // Colored coins fall into female / male stacks, a few conditions at a time (chart 2):
+  { id: "chart-2a", chart: 3, source: MIRIN_SOURCE }, // female-dominant fall into the female stack
+  { id: "chart-2b", chart: 4, source: MIRIN_SOURCE }, // female-semidominant land on top
+  { id: "chart-2c", chart: 5, source: MIRIN_SOURCE }, // male-dominant fall into the male stack
+  { id: "chart-2d", chart: 6, source: MIRIN_SOURCE }, // male-semidominant land on top
   {
     id: "03-2",
-    chart: 3, // chart 2 stays on stage while the text quotes its totals
+    chart: 6, // chart 2 stays on stage while the text quotes its totals
     variant: "light",
     title: "The funding numbers look reassuring",
     body: [

@@ -5,6 +5,7 @@ import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
 const FIRST_CHART_STEP = FUNDING_STEPS.findIndex((s) => s.chart);
+const LAST_STAGE = Math.max(...FUNDING_STEPS.map((s) => s.chart ?? 0)) as CoinStage;
 
 /**
  * Pinned graphic for the Funding part.
@@ -16,7 +17,7 @@ const FIRST_CHART_STEP = FUNDING_STEPS.findIndex((s) => s.chart);
 export function FundingGraphic({ step }: { step: number }) {
   const chart = FUNDING_STEPS[step]?.chart;
   // When the chart is hidden, keep it in the stage it was last in so it fades out in place.
-  const stage: CoinStage = chart ? chart : step < FIRST_CHART_STEP ? 1 : 3;
+  const stage: CoinStage = chart ? chart : step < FIRST_CHART_STEP ? 1 : LAST_STAGE;
 
   return (
     <div className={styles.root}>

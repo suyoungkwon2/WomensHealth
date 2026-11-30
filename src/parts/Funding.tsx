@@ -5,7 +5,6 @@ import {
   ScrollyStage,
   ScrollyStep,
   SourceNote,
-  StageTitle,
   TextOverlay,
 } from "@/components";
 import { FundingGraphic } from "./funding/FundingGraphic";
@@ -24,7 +23,6 @@ export function FundingPart() {
           const source = FUNDING_STEPS[step]?.source;
           return (
             <>
-              <StageTitle>Funding</StageTitle>
               <FundingGraphic step={step} />
               {source && <SourceNote>{source}</SourceNote>}
             </>
