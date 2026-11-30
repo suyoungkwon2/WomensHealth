@@ -76,7 +76,7 @@ export function FundingGraphic({ step }: { step: number }) {
         data-active={chart ? true : undefined}
         style={{ ["--p" as string]: 0 } as CSSProperties}
       >
-        <CoinChart stage={stage} visible={Boolean(chart)} />
+        <CoinChart stage={stage} visible={Boolean(chart)} gap={FUNDING_STEPS[step]?.annotate === "gap"} />
       </div>
 
       {FUNDING_STEPS.map((s, i) =>

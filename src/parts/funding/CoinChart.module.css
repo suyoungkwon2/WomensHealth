@@ -133,6 +133,11 @@
   font-size: 30px;
   font-weight: 600;
   fill: var(--ink);
+  /* white outline so guide lines never cut through the number */
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 8px;
+  stroke-linejoin: round;
 }
 .colName {
   font-size: 17px;
@@ -150,6 +155,27 @@
 }
 .legendText {
   font-size: 14px;
+  fill: var(--text-soft);
+}
+
+/* ---------- Gap annotation (step 03-3) ---------- */
+.gapGuide {
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+.gapBracket {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.gapValue {
+  font-size: 30px;
+  font-weight: 600;
+  fill: var(--women);
+}
+.gapText {
+  font-size: 15px;
   fill: var(--text-soft);
 }
 

@@ -114,10 +114,14 @@ function Swatch({ x, y, className }: { x: number; y: number; className: string }
   return <use href={`#${ID_COIN}`} x={x} y={y} className={className} />;
 }
 
-export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boolean }) {
+export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; visible: boolean; gap?: boolean }) {
   const grid1 = Array.from({ length: CHART1.maxBillion + 1 }, (_, k) => k);
   const grid2 = Array.from({ length: CHART2.maxBillion / 2 + 1 }, (_, k) => k * 2);
   const on = (cond: boolean) => (cond ? true : undefined);
+  const female = LAYOUT.totals.find((t) => t.group === "female")!;
+  const male = LAYOUT.totals.find((t) => t.group === "male")!;
+  const gapBillions = ((female.funding - male.funding) / 1000).toFixed(1); // "0.6"
+  const gapX = male.x + 100; // where the bracket stands, to the right of the male pile
 
   return (
     <svg
@@ -276,6 +280,21 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
           <Swatch x={762} y={52} className={styles.cMaleLight} />
           <text className={styles.legendText} x={780} y={58}>Male-semidominant</text>
         </g>
+      </g>
+      {/* Annotation for step 03-3: how much more the female pile holds than the male pile */}
+      <g className={styles.show} data-on={on(gap)}>
+        <line className={styles.gapGuide} x1={female.x + 16} x2={gapX + 12} y1={female.topY} y2={female.topY} />
+        <line className={styles.gapGuide} x1={male.x + 16} x2={gapX + 12} y1={male.topY} y2={male.topY} />
+        <path
+          className={styles.gapBracket}
+          d={`M ${gapX - 5} ${female.topY} H ${gapX + 5} M ${gapX} ${female.topY} V ${male.topY} M ${gapX - 5} ${male.topY} H ${gapX + 5}`}
+        />
+        <text className={styles.gapValue} x={gapX + 22} y={(female.topY + male.topY) / 2} dy="0.35em">
+          +${gapBillions}B
+        </text>
+        <text className={styles.gapText} x={gapX + 22} y={(female.topY + male.topY) / 2 + 28}>
+          more for conditions that mostly affect women
+        </text>
       </g>
     </svg>
   );

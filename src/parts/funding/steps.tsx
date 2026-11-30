@@ -24,6 +24,8 @@ export type FundingStep = {
   chart?: 0 | CoinStage;
   /** Make this step tall; scrolling through it drives the chart animation (see FundingGraphic). */
   scrub?: boolean;
+  /** Extra annotation drawn on the chart during this step ("gap" = female vs male pile difference). */
+  annotate?: "gap";
 };
 
 const MIRIN_SOURCE = (
@@ -68,6 +70,7 @@ export const FUNDING_STEPS: FundingStep[] = [
   {
     id: "03-3",
     chart: 3, // chart 2 stays on stage while this text scrolls over it
+    annotate: "gap", // mark the $0.6B difference between the two piles
     variant: "light",
     title: "More funding. Enough funding?",
     body: [
