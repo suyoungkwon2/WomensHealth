@@ -22,6 +22,8 @@ export type FundingStep = {
    *   undefined → empty placeholder slot (graphic not built yet)
    */
   chart?: 0 | CoinStage;
+  /** A little taller than one screen: the graphic stays as it is for a moment before the next step. */
+  hold?: boolean;
   /** Make this step tall; scrolling through it drives the chart animation (see FundingGraphic). */
   scrub?: boolean;
   /** Extra annotation drawn on the chart during this step ("gap" = female vs male pile difference). */
@@ -72,6 +74,7 @@ export const FUNDING_STEPS: FundingStep[] = [
     id: "chart-1",
     chart: 1,
     fadeIn: true,
+    hold: true, // after the coins are stacked, show the finished chart for a moment before it gets colored
     size: "small",
     variant: "dark", // shared translucent dark card, white text
     body: ["First, the money. How much funding did each disease receive in 2019?"],
