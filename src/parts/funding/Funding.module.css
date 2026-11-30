@@ -10,3 +10,9 @@ div.cardLeft {
   margin-inline: 0;
   width: min(460px, 100%);
 }
+
+/* Narrow text card on the right (for steps whose graphic is on the left). */
+div.cardRight {
+  margin-inline: auto 0;
+  width: min(460px, 100%);
+}

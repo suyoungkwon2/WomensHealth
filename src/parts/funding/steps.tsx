@@ -35,8 +35,10 @@ export type FundingStep = {
   fadeIn?: boolean;
   /** Ratio chart only: show just the conditions that mostly affect women or men (drop gender-neutral). */
   focus?: boolean;
+  /** Ratio chart only: zoom in on Migraine and Endometriosis (axis re-scaled to 0 – 1.2). */
+  zoom?: boolean;
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
-  align?: "left";
+  align?: "left" | "right";
 };
 
 const MIRIN_SOURCE = (
@@ -138,6 +140,10 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   {
     id: "03-8",
+    scene: "ratio",
+    focus: true,
+    zoom: true, // zoom in on Migraine and Endometriosis
+    align: "right", // keep the card off the zoomed-in part (and the y axis labels) of the chart
     variant: "light",
     title: "For some conditions, the gap is enormous",
     body: [

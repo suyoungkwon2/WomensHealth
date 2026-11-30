@@ -91,6 +91,32 @@
   stroke: var(--text-soft);
   stroke-width: 0.75;
 }
+/* Zoom (step 03-8): the band grows from the baseline, the benchmark moves up, markers appear */
+.band {
+  transition: transform 1.1s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.moveY {
+  transition: transform 1.1s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.dotHi {
+  stroke: var(--ink);
+  stroke-width: 2.4;
+}
+.gapLine {
+  stroke: var(--ink);
+  stroke-width: 1.2;
+  stroke-dasharray: 4 4;
+}
+.annName {
+  font-size: 17px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.annValue {
+  font-size: 15px;
+  fill: var(--text-soft);
+}
+
 /* Legend parts that fade out / move when the chart is focused */
 .swap {
   transition: opacity 0.5s ease;
@@ -111,7 +137,9 @@
   .name,
   .swap,
   .legendTitle,
-  .shift {
+  .shift,
+  .band,
+  .moveY {
     transition: none;
   }
 }

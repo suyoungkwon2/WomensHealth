@@ -3,7 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CoinChart, type CoinStage } from "./CoinChart";
 import { DalyDiagram } from "./DalyDiagram";
-import { RatioChart } from "./RatioChart";
+import { RatioChart, type RatioView } from "./RatioChart";
 import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
@@ -15,6 +15,8 @@ const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
 const FADE_STEP = FUNDING_STEPS.findIndex((s) => s.fadeIn);
 /** From this step on the ratio chart shows only the colored conditions. */
 const FOCUS_FROM = FUNDING_STEPS.findIndex((s) => s.focus);
+/** From this step on the ratio chart is zoomed in on Migraine and Endometriosis. */
+const ZOOM_FROM = FUNDING_STEPS.findIndex((s) => s.zoom);
 
 /**
  * Scroll progress (0 → 1) through the tall "scrub" step, written to the CSS variable --p.
@@ -110,6 +112,8 @@ export function FundingGraphic({ step }: { step: number }) {
   // When the chart is hidden, keep it in the stage it was last in so it fades out in place.
   const stage: CoinStage = chart ? chart : step < FIRST_CHART_STEP ? 1 : LAST_STAGE;
 
+  const ratioView: RatioView = ZOOM_FROM >= 0 && step >= ZOOM_FROM ? "zoom" : FOCUS_FROM >= 0 && step >= FOCUS_FROM ? "focus" : "all";
+
   const chartScene = useRef<HTMLDivElement>(null);
   useScrubProgress(chartScene);
   const ratioScene = useRef<HTMLDivElement>(null);
@@ -140,7 +144,7 @@ export function FundingGraphic({ step }: { step: number }) {
         data-active={scene === "ratio" || undefined}
         aria-hidden={scene !== "ratio"}
       >
-        <RatioChart active={scene === "ratio"} focus={FOCUS_FROM >= 0 && step >= FOCUS_FROM} />
+        <RatioChart active={scene === "ratio"} view={ratioView} />
       </div>
 
       {FUNDING_STEPS.map((s, i) =>
