@@ -11,71 +11,98 @@
   opacity: 1;
 }
 
-/* ---------- Blocks (one per condition) ---------- */
-.block {
-  --top: var(--gray-200);
-  --side: var(--gray-400);
-  --s: 1; /* face scale; the chart component raises it while a block is stacked */
-  transition:
-    transform 1.1s cubic-bezier(0.45, 0, 0.2, 1) var(--fall, 0ms),
-    opacity 0.5s ease;
+/* ---------- Coin colors ----------
+   Copied from the Figma "Coin" component (Gray / Female / Female light / Male / Male light).
+   They are illustration colors, so they are not in tokens.css.
+   --cb wall fill   --cr rim ridges   --ce outline   --ct top face */
+.cGray {
+  --cb: #d3cabc;
+  --cr: #a99f92;
+  --ce: #8a7f73;
+  --ct: #e9e2d6;
+}
+.cFemale {
+  --cb: #f8783d;
+  --cr: #ba430d;
+  --ce: #302a28;
+  --ct: #fbad84;
+}
+.cFemaleLight {
+  --cb: #fbb085;
+  --cr: #bd7958;
+  --ce: #302a28;
+  --ct: #fdd0b4;
+}
+.cMale {
+  --cb: #74508b;
+  --cr: #3f1d56;
+  --ce: #302a28;
+  --ct: #ab94b3;
+}
+.cMaleLight {
+  --cb: #b29db8;
+  --cr: #796480;
+  --ce: #302a28;
+  --ct: #d1c2ce;
 }
 
-/* Coin faces and walls scale with --s; thickness never changes, so heights stay honest. */
-.face,
 .wall {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 1.1s cubic-bezier(0.45, 0, 0.2, 1) var(--fall, 0ms);
+  fill: var(--cb);
+  stroke: var(--ce);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.ridges {
+  fill: none;
+  stroke: var(--cr);
 }
 .face {
-  transform: scale(var(--s));
-}
-.wall {
-  transform: scaleX(var(--s));
+  fill: var(--ct);
+  stroke: var(--ce);
+  stroke-width: 1;
 }
 
-.top {
-  fill: var(--top);
-  stroke: var(--gray-800);
-  stroke-width: 0.6;
-  vector-effect: non-scaling-stroke;
+/* ---------- Blocks (one per condition) ---------- */
+.bx,
+.by1 {
+  transition: transform 0.9s cubic-bezier(0.45, 0, 0.25, 1), opacity 0.5s ease;
+}
+/* The drop: accelerates like something falling. */
+.by2 {
+  transition: transform 0.55s cubic-bezier(0.55, 0, 1, 0.55);
+}
+
+/* Small coins fade out and large coins fade in (and grow) while a block is in the air. */
+.small,
+.large {
   transition:
-    fill 0.7s ease,
-    transform 1.1s cubic-bezier(0.45, 0, 0.2, 1) var(--fall, 0ms);
+    opacity 0.7s ease,
+    transform 0.9s cubic-bezier(0.45, 0, 0.25, 1);
+}
+.small[data-fallen] {
+  opacity: 0;
+  transform: scale(1.25);
+}
+.large {
+  opacity: 0;
+  transform: scale(0.8);
+}
+.large[data-fallen] {
+  opacity: 1;
+  transform: scale(1);
 }
 
-.side {
-  fill: var(--side);
-  stroke: var(--gray-800);
-  stroke-width: 0.6;
-  vector-effect: non-scaling-stroke;
-  transition:
-    fill 0.7s ease,
-    transform 1.1s cubic-bezier(0.45, 0, 0.2, 1) var(--fall, 0ms);
+/* From stage 2 on, coins show their category color (the colored coin fades in over the gray one). */
+.tint {
+  opacity: 0;
+  transition: opacity 0.7s ease;
 }
-
-/* From stage 2 on, color by sex dominance. Stacked blocks keep these colors, so the
-   semidominant (lighter) blocks stay distinguishable on top of the dominant ones. */
-.chart:not([data-stage="1"]) .block[data-cat="female-dominant"] {
-  --top: var(--women-300);
-  --side: var(--women);
-}
-.chart:not([data-stage="1"]) .block[data-cat="female-semidominant"] {
-  --top: var(--women-100);
-  --side: var(--women-300);
-}
-.chart:not([data-stage="1"]) .block[data-cat="male-dominant"] {
-  --top: var(--men-300);
-  --side: var(--men);
-}
-.chart:not([data-stage="1"]) .block[data-cat="male-semidominant"] {
-  --top: var(--men-100);
-  --side: var(--men-300);
+.chart:not([data-stage="1"]) .tint {
+  opacity: 1;
 }
 
 /* From stage 3 on, gray (gender-neutral) coins fade out. */
-.chart:not([data-stage="1"]):not([data-stage="2"]) .block[data-group="neutral"] {
+.chart:not([data-stage="1"]):not([data-stage="2"]) .bx[data-group="neutral"] {
   opacity: 0;
 }
 
@@ -89,40 +116,40 @@
   stroke-width: 1;
 }
 .tick {
-  font-size: 12px;
+  font-size: 13px;
   fill: var(--text-soft);
 }
 
 /* ---------- Text ---------- */
 .valueLabel {
-  font-size: 9.5px;
-  fill: var(--text-soft);
-}
-.nameLabel {
   font-size: 10px;
   fill: var(--text-soft);
 }
+.nameLabel {
+  font-size: 10.5px;
+  fill: var(--text-soft);
+}
 .total {
-  font-size: 28px;
+  font-size: 30px;
   font-weight: 600;
   fill: var(--ink);
 }
 .colName {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 600;
   fill: var(--ink);
 }
 .colSub {
-  font-size: 14px;
+  font-size: 15px;
   fill: var(--text-soft);
 }
 .legendTitle {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   fill: var(--text-soft);
 }
 .legendText {
-  font-size: 13px;
+  font-size: 14px;
   fill: var(--text-soft);
 }
 
@@ -135,35 +162,14 @@
   opacity: 1;
 }
 
-/* ---------- Legend swatches ---------- */
-.swatch {
-  --top: var(--gray-200);
-  --side: var(--gray-400);
-}
-.sw_fd {
-  --top: var(--women-300);
-  --side: var(--women);
-}
-.sw_fs {
-  --top: var(--women-100);
-  --side: var(--women-300);
-}
-.sw_md {
-  --top: var(--men-300);
-  --side: var(--men);
-}
-.sw_ms {
-  --top: var(--men-100);
-  --side: var(--men-300);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .chart,
-  .block,
-  .face,
-  .wall,
-  .top,
-  .side,
+  .bx,
+  .by1,
+  .by2,
+  .small,
+  .large,
+  .tint,
   .show {
     transition: none;
   }

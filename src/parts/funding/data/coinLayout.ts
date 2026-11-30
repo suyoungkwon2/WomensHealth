@@ -4,26 +4,37 @@ import { CONDITIONS, type Category } from "./conditions";
  * Layout for the coin chart (Figma: "chart 1 - funding amount", "chart 1b - …by category",
  * "chart 2 - funding amount"). All numbers are in SVG user units of a fixed viewBox.
  *
- * 1 coin = $100 million. A coin is PITCH units thick, so a stack's height is exactly
- * proportional to funding: the last coin of a stack is thinner by the leftover fraction
- * (never thinner than 1 unit, so tiny conditions stay visible). Both charts share the same
- * vertical scale and start at zero.
+ * 1 coin = $100 million, and one coin is 5 units thick (Figma "Coin": "Stack coins 5px apart").
+ * A stack's height is therefore exactly proportional to funding: the last coin of a stack is
+ * thinner by the leftover fraction (never thinner than 1 unit, so tiny conditions stay visible).
+ * Both charts share the same vertical scale and start at zero.
  *
- * Each condition is one rigid "block" of coins. In chart 2 the block keeps its coins together,
- * grows wider, and lands on top of the blocks that fell before it.
+ * Each condition is one rigid "block" of coins. In chart 2 the block flies over the chart, grows
+ * from the small coin to the large coin, and drops onto the stack of its group.
  */
-export const VIEW = { w: 1280, h: 720 } as const;
+export const VIEW = { w: 1480, h: 760 } as const;
 export const COIN_MILLIONS = 100;
-export const PITCH = 4.6; // thickness of one full coin = $100M
-export const UNIT_PER_BILLION = (PITCH * 1000) / COIN_MILLIONS; // 46 units per $1B
+export const PITCH = 5; // thickness of one coin = $100M
+export const UNIT_PER_BILLION = (PITCH * 1000) / COIN_MILLIONS; // 50 units per $1B
 
-export const CHART1 = { left: 76, right: 1256, base: 470, maxBillion: 7 } as const;
-export const CHART2 = { left: 76, right: 1256, base: 650, maxBillion: 12 } as const;
+export const CHART1 = { left: 80, right: 1460, base: 500, maxBillion: 7 } as const;
+export const CHART2 = { left: 80, right: 1460, base: 700, maxBillion: 12 } as const;
 
-/** Coin face radii in chart 1, and how much wider the faces get when the coins are stacked. */
-export const COIN_RX = 6.5;
-export const COIN_RY = 2.6;
-export const STACK_SCALE = 3.4;
+/**
+ * Coin geometry copied from the Figma "Coin" component.
+ * Small (per-condition chart) is 17 × 11.12, large (group chart) is 41 × 18.8; both are 5 thick.
+ * `step` is the spacing of the ridges on the rim, `ridge` their stroke width.
+ */
+export type CoinSize = { rx: number; ry: number; step: number; ridge: number };
+export const SMALL: CoinSize = { rx: 8, ry: 2.56, step: 3, ridge: 0.6 };
+export const LARGE: CoinSize = { rx: 20, ry: 6.4, step: 3.5, ridge: 0.7 };
+
+/** How high above its landing spot a block hovers before it drops. */
+export const HOVER = 120;
+/** Chart 2 is built in this many scroll steps; every category moves in every step. */
+export const BATCHES = 3;
+/** First scroll stage in which blocks fall (stages 1 and 2 are chart 1 and chart 1b). */
+export const FIRST_FALL_STAGE = 3;
 
 export type Group = "female" | "male" | "neutral";
 
@@ -32,18 +43,6 @@ export function groupOf(category: Category): Group {
   if (category.startsWith("male")) return "male";
   return "neutral";
 }
-
-/**
- * Scroll stage at which a category's blocks fall into chart 2.
- * Stages 1 and 2 are charts 1 and 1b; neutral coins never fall (they fade out at stage 3).
- */
-export const FALL_STAGE: Record<Category, number> = {
-  "female-dominant": 3,
-  "female-semidominant": 4,
-  "male-dominant": 5,
-  "male-semidominant": 6,
-  "gender-neutral": Infinity,
-};
 
 export type Block = {
   id: string;
@@ -54,8 +53,9 @@ export type Block = {
   /** Block origin = bottom-center of the block, in chart 1 and in chart 2. */
   p1: { x: number; y: number };
   p2: { x: number; y: number };
+  /** Scroll stage in which this block falls onto its stack (Infinity = never, gray coins). */
   fallStage: number;
-  /** Position among the blocks of the same category; staggers the fall so blocks land one by one. */
+  /** Position within its batch; staggers the fall so blocks land one after another. */
   order: number;
 };
 
@@ -63,7 +63,7 @@ export type Column = { condition: string; funding: number; x: number; topY: numb
 export type Total = { group: Exclude<Group, "neutral">; funding: number; count: number; x: number; topY: number };
 
 const COLUMN_W = (CHART1.right - CHART1.left) / CONDITIONS.length;
-const STACK_X: Record<Exclude<Group, "neutral">, number> = { female: 450, male: 850 };
+const STACK_X: Record<Exclude<Group, "neutral">, number> = { female: 520, male: 960 };
 
 /** Shorter axis labels (same as the Figma charts) for names that would overflow the chart. */
 const DISPLAY_NAME: Record<string, string> = {
@@ -79,24 +79,27 @@ const wobble = (i: number) => {
 function build() {
   const byFunding = [...CONDITIONS].sort((a, b) => b.funding2019MillionUSD - a.funding2019MillionUSD);
 
+  const x1Of = new Map<string, number>();
+  byFunding.forEach((c, col) => x1Of.set(c.condition, CHART1.left + (col + 0.5) * COLUMN_W));
+
   // Stack order inside a group: dominant conditions at the bottom, semidominant on top.
   const stackRank = (cat: Category) =>
     (["gender-neutral", "female-dominant", "female-semidominant", "male-dominant", "male-semidominant"] as const).indexOf(cat);
-
-  const columns: Column[] = [];
-  const x1Of = new Map<string, number>();
-  byFunding.forEach((c, col) => {
-    const x = CHART1.left + (col + 0.5) * COLUMN_W;
-    x1Of.set(c.condition, x);
-  });
-
   // Paint order = stack order (bottom first), so upper blocks cover lower ones in chart 2.
   const ordered = [...byFunding].sort((a, b) => stackRank(a.category) - stackRank(b.category));
+
+  // Rank of each condition inside its group's stack, and the number of blocks per group.
+  const groupSize = { female: 0, male: 0 };
+  const rankOf = new Map<string, number>();
+  ordered.forEach((c) => {
+    const g = groupOf(c.category);
+    if (g !== "neutral") rankOf.set(c.condition, groupSize[g]++);
+  });
 
   const fill = { female: 0, male: 0 };
   const count = { female: 0, male: 0 };
   const sum = { female: 0, male: 0 };
-  const orderInCat: Partial<Record<Category, number>> = {};
+  const columns: Column[] = [];
 
   const blocks: Block[] = ordered.map((c, i) => {
     const group = groupOf(c.category);
@@ -114,11 +117,18 @@ function build() {
       thicknesses,
       p1: { x: x1, y: CHART1.base },
       p2: { x: x1, y: CHART1.base },
-      fallStage: FALL_STAGE[c.category],
-      order: (orderInCat[c.category] = (orderInCat[c.category] ?? -1) + 1),
+      fallStage: Infinity,
+      order: 0,
     };
 
     if (group !== "neutral") {
+      // Split every stack into BATCHES slices (bottom to top). Female and male slices fall in the
+      // same scroll step, so both stacks grow together.
+      const rank = rankOf.get(c.condition)!;
+      const per = Math.ceil(groupSize[group] / BATCHES);
+      const batch = Math.min(BATCHES - 1, Math.floor(rank / per));
+      block.fallStage = FIRST_FALL_STAGE + batch;
+      block.order = rank - batch * per;
       block.p2 = { x: STACK_X[group] + wobble(i), y: CHART2.base - fill[group] };
       fill[group] += height;
       count[group] += 1;
