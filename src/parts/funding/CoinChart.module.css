@@ -64,31 +64,37 @@
 
 /* ---------- Scroll-driven motion ----------
    The parent sets --p (0 → 1) on a wrapper while the reader scrolls through the tall step.
-   Nothing here uses time: every position, size and opacity is a function of --p, so the motion
-   stops when scrolling stops and plays backwards when the reader scrolls up.
+   Nothing here uses time: every position and opacity is a function of --p, so the motion stops
+   when scrolling stops and plays backwards when the reader scrolls up.
 
-   Per block (set inline): --x0/--y0 start, --x1/--y1 landing spot, --s start progress, --w duration.
-   Flight = first half: lift and glide to HOVER above the landing spot (ease in-out); second half:
-   drop onto the pile (accelerating, like gravity). Coins keep their size the whole time. */
+   Chart 1 (.early + every block that hasn't let go yet) rides up by --D * p, like page content
+   being scrolled. Per block (set inline): --x0/--y0 start, --x1/--y1 landing spot on the pile,
+   --s the progress at which it lets go, --w how long the fall lasts. Once released a block no
+   longer follows the chart: it falls straight down (accelerating, like gravity) while it drifts
+   sideways over the pile. Coins keep their size the whole time. */
 /* --p is set by FundingGraphic on a wrapper element (do not redefine it here). */
 .block {
   --q: clamp(0, calc((var(--p) - var(--s)) / var(--w)), 1);
-  --qa: clamp(0, calc(var(--q) * 2), 1);
-  --qb: clamp(0, calc(var(--q) * 2 - 1), 1);
-  --ea: calc(var(--qa) * var(--qa) * (3 - 2 * var(--qa)));
-  --g: calc(var(--qb) * var(--qb));
+  --ea: calc(var(--q) * var(--q) * (3 - 2 * var(--q)));
+  --g: calc(var(--q) * var(--q));
+  /* where the block is while it still rides with the chart; frozen at the moment of release */
+  --ride: calc(var(--y0) - var(--D) * min(var(--p), var(--s)));
 }
 
 .pos {
   transform: translate(
     calc((var(--x0) + (var(--x1) - var(--x0)) * var(--ea)) * 1px),
-    calc((var(--y0) + (var(--y1) - var(--H) - var(--y0)) * var(--ea) + var(--H) * var(--g)) * 1px)
+    calc((var(--ride) + (var(--y1) - var(--ride)) * var(--g)) * 1px)
   );
 }
 
-/* Gray (gender-neutral) coins don't move; they fade out just before the others take off. */
-.block[data-group="neutral"] {
-  opacity: calc(1 - clamp(0, calc((var(--p) - 0.03) / 0.07), 1));
+/* Axes, labels and legend of chart 1 / 1b scroll up with the reader. */
+.early {
+  transform: translateY(calc(var(--p) * var(--D) * -1px));
+}
+/* Chart 2's axes, totals and legend appear after the coins have landed. */
+.late {
+  opacity: clamp(0, calc((var(--p) - 0.9) / 0.08), 1);
 }
 
 /* From stage 2 on, coins show their category color (the colored coin fades in over the gray one). */
@@ -98,14 +104,6 @@
 }
 .chart:not([data-stage="1"]) .tint {
   opacity: 1;
-}
-
-/* Axes, labels and legend of chart 1 / 1b disappear first; chart 2's appear after the coins land. */
-.early {
-  opacity: calc(1 - clamp(0, calc(var(--p) / 0.08), 1));
-}
-.late {
-  opacity: clamp(0, calc((var(--p) - 0.9) / 0.08), 1);
 }
 
 /* ---------- Axes ---------- */

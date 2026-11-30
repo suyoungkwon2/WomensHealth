@@ -27,18 +27,16 @@ export const CHART2 = { left: 80, right: 1460, base: 700, maxBillion: 12 } as co
 export type CoinSize = { rx: number; ry: number; step: number; ridge: number };
 export const SMALL: CoinSize = { rx: 8, ry: 2.56, step: 3, ridge: 0.6 };
 
-/** How high above its landing spot a block hovers before it drops. */
-export const HOVER = 120;
-
 /**
  * Chart 2 is scrubbed by scroll: progress p runs 0 → 1 over one tall scroll step.
- *   0 … AXES_OUT      axes, labels and legend of chart 1 fade out (only coins stay)
- *   MOVE_START … MOVE_END   every block flies over and drops, keeping its size
- *   AXES_IN … 1       axes, totals and legend of chart 2 fade in
- * Blocks start one after another (bottom of each stack first) but their flights overlap, so the
- * two piles build up in one continuous motion.
+ * Chart 1 (axes, labels, legend and every coin that has not fallen yet) scrolls up and away by
+ * SCROLL_AWAY units as p goes 0 → 1. Each colored block lets go of it at its own moment
+ * (`start`) and falls straight down onto its pile, which stands at a fixed place on the stage.
+ *   MOVE_START … MOVE_END   blocks let go, bottom of each stack first (female and male in parallel)
+ *   AXES_IN … 1             axes, totals and legend of chart 2 fade in after the coins have landed
  */
-export const MOTION = { axesOut: 0.08, moveStart: 0.1, moveEnd: 0.88, flight: 0.45, axesIn: 0.9 } as const;
+export const SCROLL_AWAY = 1000;
+export const MOTION = { moveStart: 0.1, moveEnd: 0.88, flight: 0.45, axesIn: 0.9 } as const;
 
 export type Group = "female" | "male" | "neutral";
 

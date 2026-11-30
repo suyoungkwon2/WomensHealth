@@ -5,9 +5,9 @@ import type { Category } from "./data/conditions";
 import {
   CHART1,
   CHART2,
-  HOVER,
   LAYOUT,
   PITCH,
+  SCROLL_AWAY,
   SMALL,
   UNIT_PER_BILLION,
   VIEW,
@@ -129,11 +129,11 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
       role="img"
       aria-label={ARIA[stage]}
       aria-hidden={!visible}
-      style={{ ["--H" as string]: HOVER } as CSSProperties}
+      style={{ ["--D" as string]: SCROLL_AWAY } as CSSProperties}
     >
       <Defs />
 
-      {/* Everything that belongs to chart 1 / 1b fades out as soon as the coins start to move */}
+      {/* Chart 1 / 1b furniture scrolls up and away with the reader (see CoinChart.module.css) */}
       <g className={styles.early}>
       <g>
         {grid1.map((k) => {
@@ -151,8 +151,8 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
 
       </g>
 
-      {/* Blocks of coins, one per condition. While p moves 0 → 1 each colored block flies to its
-          pile (see CoinChart.module.css); the numbers it needs are passed as CSS variables. */}
+      {/* Blocks of coins, one per condition. They ride up with chart 1 until their `start`, then each
+          colored block falls onto its pile (see CoinChart.module.css); the numbers are CSS variables. */}
       <g>
         {LAYOUT.blocks.map((b) => {
           const colored = b.group !== "neutral";
