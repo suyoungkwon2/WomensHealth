@@ -151,6 +151,23 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
 
       </g>
 
+      {/* Chart 2's axis sits behind the coins, so gridlines never cross a coin. It appears after they land. */}
+      <g className={styles.late}>
+      <g>
+        {grid2.map((k) => {
+          const y = CHART2.base - k * UNIT_PER_BILLION;
+          return (
+            <g key={k}>
+              <line className={k === 0 ? styles.axis : styles.grid} x1={CHART2.left} x2={CHART2.right} y1={y} y2={y} />
+              <text className={styles.tick} x={CHART2.left - 10} y={y} dy="0.35em" textAnchor="end">
+                {k === 0 ? "$0" : `$${k}B`}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+      </g>
+
       {/* Blocks of coins, one per condition. They ride up with chart 1 until their `start`, then each
           colored block falls onto its pile (see CoinChart.module.css); the numbers are CSS variables. */}
       <g>
@@ -230,23 +247,8 @@ export function CoinChart({ stage, visible }: { stage: CoinStage; visible: boole
       </g>
       </g>
 
-      {/* Everything that belongs to chart 2 appears only after the coins have landed */}
+      {/* Chart 2's totals and legend appear only after the coins have landed, on top of everything */}
       <g className={styles.late}>
-      <g>
-        {grid2.map((k) => {
-          const y = CHART2.base - k * UNIT_PER_BILLION;
-          return (
-            <g key={k}>
-              <line className={k === 0 ? styles.axis : styles.grid} x1={CHART2.left} x2={CHART2.right} y1={y} y2={y} />
-              <text className={styles.tick} x={CHART2.left - 10} y={y} dy="0.35em" textAnchor="end">
-                {k === 0 ? "$0" : `$${k}B`}
-              </text>
-            </g>
-          );
-        })}
-      </g>
-
-
         {LAYOUT.totals.map((t) => (
           <g key={t.group}>
             <text className={styles.colName} x={t.x} y={CHART2.base + 32} textAnchor="middle">
