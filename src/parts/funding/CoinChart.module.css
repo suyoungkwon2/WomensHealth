@@ -91,10 +91,14 @@
 /* Build-up of chart 1: the parent sets --nf (0 … the number of coins in the tallest stack, with
    decimals) while the chart appears. Coin number k (counted from the baseline, --k) fades in while
    --nf passes k → k + 1, so coins appear one after another from the bottom of each stack and are
-   never cut in half. Short stacks are complete first; the tallest (Cancer) last. Without --nf
+   never cut in half, and settle down from slightly above. Short stacks are complete first; the
+   tallest (Cancer) last. Without --nf
    (every other stage) the coins are simply there. */
 .coinItem {
-  opacity: clamp(0, calc(var(--nf, 999) - var(--k)), 1);
+  --in: clamp(0, calc(var(--nf, 999) - var(--k)), 1); /* 0 = not there yet, 1 = settled */
+  opacity: var(--in);
+  /* each coin settles down from a little above (two coins' worth) while it fades in */
+  transform: translateY(calc((1 - var(--in)) * -10px));
 }
 
 /* Axes, labels and legend of chart 1 / 1b scroll up with the reader. */

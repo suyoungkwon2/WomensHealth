@@ -73,7 +73,7 @@ export const FUNDING_STEPS: FundingStep[] = [
     chart: 1,
     fadeIn: true,
     size: "small",
-    variant: "light",
+    variant: "dark", // shared translucent dark card, white text
     body: ["First, the money. How much funding did each disease receive in 2019?"],
     source: MIRIN_SOURCE,
   }, // every condition, gray coins

@@ -103,9 +103,12 @@ function Coins({ block, className, ramp = false }: { block: Block; className: st
           return <use key={k} href={`#${ID_COIN}`} y={y} className={cls} style={idx} />;
         }
         // The last coin is thinner when funding isn't a whole number of $100M coins.
+        // (the outer group carries the CSS transform used while building up, the inner one the position)
         return (
-          <g key={k} transform={`translate(0 ${y})`} className={cls} style={idx}>
-            <CoinShape size={SMALL} t={t} />
+          <g key={k} className={cls} style={idx}>
+            <g transform={`translate(0 ${y})`}>
+              <CoinShape size={SMALL} t={t} />
+            </g>
           </g>
         );
       })}
