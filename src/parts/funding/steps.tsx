@@ -30,8 +30,6 @@ export type FundingStep = {
   scene?: "daly";
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
   align?: "left";
-  /** `dark` flips a veil to a black layer with white text (only exists in Part 3; not a shared variant). */
-  tone?: "dark";
 };
 
 const MIRIN_SOURCE = (
@@ -97,9 +95,8 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   {
     id: "03-5",
-    variant: "veil",
-    tone: "dark", // full-width black veil, white text
-    chart: 0, // nothing behind the veil
+    variant: "dark", // shared translucent dark card, white text
+    chart: 0, // nothing behind the card
     title: "A different question",
     body: [
       "Instead of asking which group receives more dollars, ask: how does each condition’s funding align with the estimation of its burden?",

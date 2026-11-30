@@ -10,13 +10,3 @@ div.cardLeft {
   margin-inline: 0;
   width: min(460px, 100%);
 }
-
-/* Black variant of the shared full-width veil (white text on a near-black layer).
-   The shared `.veil` is white with black text; these `div.` selectors beat it on specificity.
-   Not a shared variant: if the team wants it everywhere, it belongs in TextOverlay via a PR to main. */
-div.veilDark {
-  color: var(--paper);
-}
-div.veilDark::before {
-  background: color-mix(in srgb, var(--ink) 92%, transparent);
-}
