@@ -45,6 +45,11 @@ export type FundingStep = {
   focus?: boolean;
   /** Ratio chart only: zoom in on Migraine and Endometriosis (axis re-scaled to 0 – 1.2). */
   zoom?: boolean;
+  /**
+   * Show this step's text card pinned inside the stage (see FundingGraphic) instead of scrolling it with
+   * the page: it stays in place while the steps after it (graphic-only reveals) go by.
+   */
+  pinned?: boolean;
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
   align?: "left" | "right";
   /** A very small centered card (one short line) instead of the full-size text card. */
@@ -118,7 +123,7 @@ export const FUNDING_STEPS: FundingStep[] = [
     id: "03-4",
     scene: "daly", // Figma 03-4 schematic: what a DALY is
     daly: 1, // starts with just the years in good health
-    align: "left",
+    pinned: true, // the text stays on the left until the whole diagram is drawn (through 03-4c)
     variant: "light",
     title: "What the dollar amounts leave out",
     body: [

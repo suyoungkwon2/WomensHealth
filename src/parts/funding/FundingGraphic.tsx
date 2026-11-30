@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { TextOverlay } from "@/components";
 import { CoinChart, type CoinStage } from "./CoinChart";
 import { DalyDiagram, type DalyStage } from "./DalyDiagram";
 import { RatioChart, type RatioView } from "./RatioChart";
@@ -15,6 +16,8 @@ const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
 /** The step whose scene fades in while the step before it scrolls away. */
 /** Last step that shows the DALY diagram; after it the diagram keeps its final stage while it fades out. */
 const LAST_DALY_STEP = FUNDING_STEPS.map((s) => s.scene).lastIndexOf("daly");
+/** The text card that stays pinned in the stage while the DALY diagram is built up. */
+const PINNED_CARD = FUNDING_STEPS.find((s) => s.pinned);
 const FADE_COIN = FUNDING_STEPS.findIndex((s) => s.fadeIn && s.chart);
 const FADE_RATIO = FUNDING_STEPS.findIndex((s) => s.fadeIn && s.scene === "ratio");
 /** Last step that shows the coin chart; after it the chart must go away. */
@@ -119,6 +122,42 @@ function useLeadIn(target: React.RefObject<HTMLElement | null>, fadeStep: number
 }
 
 /**
+ * Scroll-linked fade-out of a scene before the text card of the step after it arrives: writes --out
+ * (1 → 0) on the element. It is 1 while that card is still below the screen, and 0 once its centre has
+ * come up to 95% of the screen height, i.e. before it reaches the graphic. Rewinds when scrolling back.
+ */
+function useFadeOutBefore(target: React.RefObject<HTMLElement | null>, nextStep: number) {
+  useEffect(() => {
+    const host = target.current;
+    const section = document.getElementById("funding");
+    const next = section?.querySelectorAll<HTMLElement>("[data-scrolly-step]")[nextStep];
+    if (!host || !next || nextStep < 0) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = next.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const center = rect.top + rect.height / 2;
+      const out = Math.min(1, Math.max(0, (center - vh * 0.95) / (vh * 0.25)));
+      host.style.setProperty("--out", out.toFixed(3));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [target, nextStep]);
+}
+
+/**
  * Pinned graphic for the Funding part.
  *  - Steps with `chart` 1–3 show the coin chart (it animates between stages).
  *  - `chart: 0` shows nothing, so a full-width text card has a clean backdrop.
@@ -138,6 +177,8 @@ export function FundingGraphic({ step }: { step: number }) {
 
   const chartScene = useRef<HTMLDivElement>(null);
   useScrubProgress(chartScene);
+  const dalyOut = useRef<HTMLDivElement>(null);
+  useFadeOutBefore(dalyOut, LAST_DALY_STEP + 1);
   const ratioScene = useRef<HTMLDivElement>(null);
   useLeadIn(ratioScene, FADE_RATIO);
   useLeadIn(chartScene, FADE_COIN);
@@ -156,12 +197,20 @@ export function FundingGraphic({ step }: { step: number }) {
       </div>
 
       {/* Named scenes: one element each, shown while any step with that scene is active */}
-      <div
-        className={`${styles.scene} ${styles.sceneRight}`}
-        data-active={scene === "daly" || undefined}
-        aria-hidden={scene !== "daly"}
-      >
-        <DalyDiagram active={scene === "daly"} stage={dalyStage} />
+      <div className={styles.scene} data-active={scene === "daly" || undefined} aria-hidden={scene !== "daly"}>
+        {/* fades out (scroll-linked) before the next text card reaches it */}
+        <div ref={dalyOut} className={styles.fadeOut}>
+          {PINNED_CARD && (
+            <div className={styles.pinnedCard}>
+              <TextOverlay variant={PINNED_CARD.variant} title={PINNED_CARD.title} className={styles.cardFlush}>
+                {PINNED_CARD.body?.map((p, j) => <p key={j}>{p}</p>)}
+              </TextOverlay>
+            </div>
+          )}
+          <div className={styles.dalyDiagram}>
+            <DalyDiagram active={scene === "daly"} stage={dalyStage} />
+          </div>
+        </div>
       </div>
       <div
         ref={ratioScene}
