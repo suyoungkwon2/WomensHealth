@@ -65,8 +65,11 @@ function img(who: Who, [file, x, y, w, h, vw, vh]: Part, x0: number) {
   );
 }
 
-/** `smile` (male only) crossfades the features layer to the smiling face: eyebrows and mouth flipped upside down. */
-export function Character({ who, tear = false, smile = false }: { who: Who; tear?: boolean; smile?: boolean }) {
+/**
+ * `tear` and `smile` are amounts from 0 to 1. `smile` (male only) crossfades the features layer to the
+ * smiling face: eyebrows and mouth flipped upside down.
+ */
+export function Character({ who, tear = 0, smile = 0 }: { who: Who; tear?: number; smile?: number }) {
   const female = who === "female";
   const x0 = female ? FEMALE_X0 : MALE_X0;
   const before = female ? FEMALE_BEFORE_GRID : MALE_BEFORE_GRID;
@@ -94,8 +97,8 @@ export function Character({ who, tear = false, smile = false }: { who: Who; tear
       {after.map((p) =>
         !female && p[0] === "features" ? (
           <g key="features">
-            <g style={{ opacity: smile ? 0 : 1, transition: "opacity 0.9s ease" }}>{img(who, p, x0)}</g>
-            <g style={{ opacity: smile ? 1 : 0, transition: "opacity 0.9s ease" }}>
+            <g opacity={1 - smile}>{img(who, p, x0)}</g>
+            <g opacity={smile}>
               {img(who, ["features-smile", ...p.slice(1)] as unknown as Part, x0)}
             </g>
           </g>
@@ -103,7 +106,7 @@ export function Character({ who, tear = false, smile = false }: { who: Who; tear
           img(who, p, x0)
         ),
       )}
-      <g style={{ opacity: tear ? 1 : 0, transition: "opacity 0.5s ease" }}>
+      <g opacity={tear}>
         {female ? (
           img("female", ["tear", 416, 337, 30, 51, 34, 55], x0)
         ) : (

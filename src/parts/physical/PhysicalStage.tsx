@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { SourceNote } from "@/components";
 import { Character, CHARACTER_CHEST, CHARACTER_FEET } from "./Character";
+import { CutoffBurst } from "./CutoffBurst";
 import { DISEASE_BURDEN_SHARE_WOMEN, IDENTIFIED, STEPS, THRESHOLD, TRIAL_SHARES, TROPONIN } from "./data";
-import { Actor, Door, Heart, LabCard, MEN, Meter, METER_K, NameTag, TAG, QuestionMark, StickerTube, SW, WOMEN } from "./shapes";
+import { Actor, blend, Door, Heart, LabCard, MEN, NameTag, TAG, StickerTube, SW, WOMEN } from "./shapes";
+import { clamp01, lerp, span, stepAt, track, useTimeline } from "./timeline";
 import styles from "./physical.module.css";
 
 /**
@@ -12,6 +14,9 @@ import styles from "./physical.module.css";
  * scrolls up over its lower part. Everything is drawn in a 1600 × 900 box, centered on x = 800.
  * Keep the important parts above y ≈ 480 so the card does not hide them; parts below
  * (legs, floor, bar bases) may sit behind the translucent card.
+ *
+ * Every position and opacity is computed from the scroll timeline `g` (see timeline.ts):
+ * `span(g, step, from, to)` is one animation, `track(g, base, keys)` a property over the whole story.
  */
 const sans = { fontFamily: "var(--font-sans)" } as const;
 const CX = 800;
@@ -31,21 +36,30 @@ const S = {
   GRID_GRAY: 7, // 100 participants
   GRID_COLOR: 8, // 20 women : 80 men
   TREND: 9, //   eight periods
-  RECAP: 10, //  does one number fit everyone?
+  RECAP: 10, //  does one number fit everyone? (the cutoff scene again, zoomed in on the 40 line)
   ADJUST: 11, // before / after sex-specific thresholds
   REWIND: 12, // rewind: she is caught and treated
 } as const;
 
+const RUNS = STEPS.map((s) => s.run);
+
 // Man always on the left, woman always on the right. Treatment room = left door, exit = right door.
-//                 0    1    2    3    4    5    6    7    8    9   10   11   12
-const MAN_X = [560, 560, 560, 560, 520, 520, 560, 560, 560, 560, 560, 560, 480];
-const WOMAN_X = [1040, 1040, 1040, 1040, 1180, 1180, 1040, 1040, 1040, 1040, 1040, 1040, 800];
+const MAN_START = 560;
+const WOMAN_START = 1040;
+const OUTCOME_X = { man: 520, woman: 1180 };
 const DOOR_LEFT = 170;
 const DOOR_RIGHT = 1430;
 
-// Blood tubes: small beside the characters on step 0, enlarged on steps 1–2 and 5.
+// Step 11: the black “burst” out of the zoomed cutoff takes the first part of the step.
+const BURST_END = 0.72;
+const SCENE_SWAP = 0.25; // the stage changes scene here, while the screen is fully black
+
+// Blood tubes: small beside the characters on step 0, enlarged on steps 1–2 and 10.
 const TUBE_BIG = { scale: 3, y: 100, manX: 560, womanX: 1040 };
 const CUTOFF_LINE_Y = TUBE_BIG.y + (110 - 40 * ((110 - 54) / 60)) * TUBE_BIG.scale; // where 40 ng/L sits on the sticker bars
+// Step 10 zoom: the camera moves in on the 40 ng/L line and brings it to `y`.
+// Phones zoom less (both tubes stay in view) and have more room above the card, so the line sits lower.
+const ZOOM = { wide: { k: 2.2, y: 250 }, narrow: { k: 1.7, y: 560 } };
 
 // Step 6 graphic: vessel path from the heart down into the tube cap, and the tube on the right.
 const VESSEL = "M 960 250 H 1260 Q 1290 250 1290 280 V 335";
@@ -61,16 +75,14 @@ const GRID_K = 0.9;
 const GRID_Y = 205;
 const GRID_W = (9 * PITCH.x + TAG.w) * GRID_K;
 
-const T_EXTRA = 2.6; // seconds until the other bars start (after bar 1 is filled with color)
-
 // Trend chart (step 9): each bar is 20 name tags, 2 wide and 10 tall (1 tag = 5%): women at the bottom, men on top.
-const BARS = { x0: 0, step: 130, base: 750, k: 0.6, col: 54, row: 52 };
+// Positions follow the Figma frame “09 Trial share over time” (4-unit gaps between the 48 × 36 tags).
+const BARS = { x0: 243, step: 130, base: 667, k: 0.6, col: 52, row: 40 };
 const BAR_W = BARS.col + BARS.k * TAG.w;
-const LABEL_W = 147; // reference-line label on the right of the chart
-// Center the whole chart (axis labels, bars, right label) on the stage.
-BARS.x0 = Math.round(CX - (7 * BARS.step + BAR_W + 25 + LABEL_W - 70) / 2);
 const BAR_TAGS = TRIAL_SHARES.map((d) => Math.round(d.value / 5)); // women tags per bar (nearest 5%)
 const PCT_PX = (BARS.row * 10) / 100; // 10 rows = 100%
+/** Height of a percentage line. Above 0% the lines sit 2 units higher, in the middle of the gaps between tags. */
+const pctY = (v: number) => (v === 0 ? BARS.base : BARS.base - 2 - v * PCT_PX);
 /** Phones: the chart is squeezed horizontally toward the center so it fits the cropped view. */
 const narrowX = (x: number, narrow: boolean) => (narrow ? CX + (x - CX) * 0.88 : x);
 
@@ -86,37 +98,34 @@ const PLACED_TAGS = (() => {
     k: BARS.k,
   });
   type Pos = { x: number; y: number; k: number };
-  const list: { key: string; i: number; extra: boolean; women: boolean; keep: boolean; grid: Pos; bar: Pos; delay: number }[] = [];
+  const list: { key: string; i: number; extra: boolean; women: boolean; keep: boolean; grid: Pos; bar: Pos; b: number; row: number }[] = [];
   for (let i = 0; i < 100; i++) {
     const keep = i % 10 < 2;
     const j = (9 - Math.floor(i / 10)) * 2 + (i % 10); // bottom grid row → bottom of the bar
     const grid = { x: GX + (i % 10) * PITCH.x * GRID_K, y: GRID_Y + (Math.floor(i / 10) * PITCH.y + 10) * GRID_K, k: GRID_K };
-    list.push({ key: `g${i}`, i, extra: false, women: i >= 80, keep, grid, bar: keep ? barPos(0, j) : grid, delay: keep ? 0.15 + Math.floor(j / 2) * 0.06 : 0 });
+    list.push({ key: `g${i}`, i, extra: false, women: i >= 80, keep, grid, bar: keep ? barPos(0, j) : grid, b: 0, row: Math.floor(j / 2) });
   }
   for (let b = 1; b < BAR_TAGS.length; b++) {
     for (let j = 0; j < 20; j++) {
       const p = barPos(b, j);
-      list.push({ key: `b${b}-${j}`, i: -1, extra: true, women: j < BAR_TAGS[b], keep: true, grid: p, bar: p, delay: T_EXTRA + b * 0.55 + Math.floor(j / 2) * 0.06 });
+      list.push({ key: `b${b}-${j}`, i: -1, extra: true, women: j < BAR_TAGS[b], keep: true, grid: p, bar: p, b, row: Math.floor(j / 2) });
     }
   }
   return list;
 })();
 
-const inSteps = (step: number, list: number[]) => list.includes(step);
-const fade = (on: boolean, delay = 0): React.CSSProperties => ({
-  opacity: on ? 1 : 0,
-  transition: `opacity 0.6s ${on ? delay : 0}s`,
-});
+/** When (within step 9) the bar for period `b` > 0 starts to drop in. */
+const barStart = (b: number) => 0.46 + (b - 1) * 0.062;
 
-/** Phones: crop the box to its middle so the graphic stays readable. */
-function useNarrow() {
+/** Live result of a CSS media query (false on the server). */
+function useMedia(query: string) {
   return useSyncExternalStore(
     (cb) => {
-      const mq = window.matchMedia("(max-width: 700px)");
+      const mq = window.matchMedia(query);
       mq.addEventListener("change", cb);
       return () => mq.removeEventListener("change", cb);
     },
-    () => window.matchMedia("(max-width: 700px)").matches,
+    () => window.matchMedia(query).matches,
     () => false,
   );
 }
@@ -136,9 +145,6 @@ function useUnitPx(ref: React.RefObject<SVGSVGElement | null>, vbW: number, vbH:
   }, [ref, vbW, vbH]);
   return k;
 }
-
-/** Step where the name tags turn gray → colored. */
-export const COLOR_STEP = S.GRID_COLOR;
 
 /** Deterministic pseudo-random number in [0, 1) for tag i and channel k. */
 const rnd = (i: number, k: number) => {
@@ -168,60 +174,87 @@ const TAG_SCATTER = (() => {
   });
 })();
 
-/** `colorReady`: the “Look closer” card is on screen, so the tags may turn colored. */
-export function PhysicalStage({ step, colorReady = true }: { step: number; colorReady?: boolean }) {
-  const narrow = useNarrow();
+export function PhysicalStage() {
+  const reduced = useMedia("(prefers-reduced-motion: reduce)");
+  const narrow = useMedia("(max-width: 700px)");
+  const g = useTimeline("physical", RUNS, reduced);
+  const step = stepAt(g, STEPS.length);
+  /** One animation: 0 → 1 between `from` and `to` of `s`’s scroll. */
+  const at = (s: number, from: number, to: number) => span(g, s, from, to);
+
+  const pillRef = useRef<SVGRectElement>(null);
+  const pillTextRef = useRef<SVGTextElement>(null);
   const svgRef = useRef<SVGSVGElement>(null);
   const unitPx = useUnitPx(svgRef, narrow ? 1140 : 1600, 900);
-  // Intro: on first load the characters start below the screen and rise into place.
-  const [arrived, setArrived] = useState(false);
-  useEffect(() => {
-    const t = setTimeout(() => setArrived(true), 80);
-    return () => clearTimeout(t);
-  }, []);
-  const intro = step === S.ARRIVE && arrived; // parts of the first scene that fade in after the characters arrive
-  const riseY = step === S.ARRIVE && !arrived ? 700 : 0;
 
-  // Doors scene: characters first show up, then walk into their doors and disappear.
-  const [walkReady, setWalkReady] = useState(false);
-  useEffect(() => {
-    if (step !== S.DOORS) return;
-    const t = setTimeout(() => setWalkReady(true), 1100);
-    return () => {
-      clearTimeout(t);
-      setWalkReady(false);
-    };
-  }, [step]);
-  const walking = step === S.DOORS && walkReady;
+  const burstProgress = (g - S.ADJUST) / BURST_END;
+  const burst = !reduced && burstProgress > 0 && burstProgress < 1;
+  /** The cutoff scene stays until the burst has covered the screen. */
+  const gone = [S.ADJUST, SCENE_SWAP, SCENE_SWAP + 0.001, 0] as const;
+  const source = STEPS[step === S.ADJUST && g < S.ADJUST + SCENE_SWAP ? S.RECAP : step]?.source;
 
-  // The WHY step keeps the outcome scene on screen; only the text card changes.
-  const outcome = step === S.OUTCOME || step === S.WHY;
-  const manVisible = inSteps(step, [S.ARRIVE, S.OUTCOME, S.WHY, S.REWIND]) || (step === S.DOORS && !walking);
-  const womanOp = inSteps(step, [S.ARRIVE, S.REWIND]) || (step === S.DOORS && !walking) ? 1 : outcome ? 0.35 : 0;
-  const manX = walking ? DOOR_LEFT : MAN_X[step];
-  const womanX = walking ? DOOR_RIGHT : WOMAN_X[step];
-  const showFloor = inSteps(step, [S.ARRIVE, S.DOORS, S.OUTCOME, S.WHY, S.REWIND]);
-  const showCards = step === S.REWIND;
-  const on6 = step === S.METERS;
-  const tagLayerOpacity = inSteps(step, [S.GRID_GRAY, S.GRID_COLOR, S.TREND]) ? 1 : step === S.RECAP ? 0.12 : 0;
-  const gridGathered = step >= S.GRID_GRAY;
-  // Bar 1 is first drawn with the tag details; after it has formed, the details fade and the tags fill with color.
-  const [flatDone, setFlatDone] = useState(false);
-  useEffect(() => {
-    if (step === S.TREND) {
-      const t = setTimeout(() => setFlatDone(true), 1800);
-      return () => clearTimeout(t);
-    }
-    if (step < S.TREND) {
-      const t = setTimeout(() => setFlatDone(false), 800);
-      return () => clearTimeout(t);
-    }
-  }, [step]);
-  const flat = step > S.TREND || (step === S.TREND && flatDone);
-  const colored = step > S.GRID_COLOR || (step === S.GRID_COLOR && colorReady);
-  const tubesBig = step !== S.ARRIVE;
-  const tubesOn = step === S.ARRIVE ? intro : inSteps(step, [S.TUBE, S.CUTOFF]);
-  const source = STEPS[step]?.source;
+  /* ---------- characters, floor, doors ---------- */
+  const erText = track(g, 0, [[S.ARRIVE, 0.5, 0.75, 1], [S.TUBE, 0, 0.15, 0]]);
+  const floor = track(g, 1, [[S.TUBE, 0, 0.15, 0], [S.DOORS, 0.05, 0.25, 1], [S.METERS, 0, 0.12, 0], [S.REWIND, 0.1, 0.3, 1]]);
+  const doors = track(g, 0, [[S.DOORS, 0.05, 0.25, 1], [S.OUTCOME, 0, 0.15, 0], [S.REWIND, 0.1, 0.3, 1]]);
+  const split = track(g, 0, [[S.OUTCOME, 0.08, 0.22, 1], [S.METERS, 0, 0.12, 0]]);
+  // Intro: they rise from below the screen. Doors: show up, walk into their doors and disappear.
+  const man = {
+    x: track(g, MAN_START, [[S.DOORS, 0.45, 0.85, DOOR_LEFT], [S.OUTCOME, 0, 0.05, OUTCOME_X.man], [S.METERS, 0.2, 0.25, MAN_START], [S.REWIND, 0.35, 0.7, 480]]),
+    y: FLOOR_Y + 700 * (1 - at(S.ARRIVE, 0, 0.5)),
+    opacity: track(g, 1, [[S.TUBE, 0, 0.15, 0], [S.DOORS, 0.1, 0.3, 1], [S.DOORS, 0.75, 0.9, 0], [S.OUTCOME, 0.15, 0.35, 1], [S.METERS, 0, 0.12, 0], [S.REWIND, 0.15, 0.3, 1]]),
+  };
+  const woman = {
+    x: track(g, WOMAN_START, [[S.DOORS, 0.45, 0.85, DOOR_RIGHT], [S.OUTCOME, 0, 0.05, OUTCOME_X.woman], [S.METERS, 0.2, 0.25, WOMAN_START], [S.REWIND, 0.35, 0.7, 800]]),
+    y: FLOOR_Y + 700 * (1 - at(S.ARRIVE, 0.08, 0.58)),
+    opacity: track(g, 1, [[S.TUBE, 0, 0.15, 0], [S.DOORS, 0.1, 0.3, 1], [S.DOORS, 0.75, 0.9, 0], [S.OUTCOME, 0.35, 0.5, 0.35], [S.METERS, 0, 0.12, 0], [S.REWIND, 0.15, 0.3, 1]]),
+    gray: track(g, 0, [[S.OUTCOME, 0.1, 0.15, 1], [S.METERS, 0.2, 0.25, 0]]),
+  };
+  const tear = track(g, 0, [[S.DOORS, 0.25, 0.35, 1], [S.METERS, 0.2, 0.25, 0]]);
+  const smile = track(g, 0, [[S.OUTCOME, 0.05, 0.1, 1], [S.METERS, 0.2, 0.25, 0]]);
+  const chestPain = track(g, 0, [[S.ARRIVE, 0.55, 0.75, 1], [S.TUBE, 0, 0.1, 0]]);
+  const cloth = at(S.OUTCOME, 0.55, 0.9); // rises from her feet
+  const clothBottom = FLOOR_Y + 8;
+  const labCards = at(S.REWIND, 0.65, 0.85);
+
+  /* ---------- blood tubes and the cutoff ---------- */
+  const big = at(S.TUBE, 0.05, 0.4); // small beside the characters → enlarged
+  const tubes = track(g, 0, [[S.ARRIVE, 0.5, 0.75, 1], [S.DOORS, 0, 0.18, 0], [S.RECAP, 0.15, 0.35, 1], gone]);
+  const tube = (smallX: number, bigX: number) => ({
+    x: lerp(smallX + 215, bigX, big),
+    y: lerp(420, TUBE_BIG.y, big),
+    scale: lerp(0.55, TUBE_BIG.scale, big),
+    opacity: tubes,
+  });
+  const sticker = { content: at(S.TUBE, 0.3, 0.45), grow: at(S.TUBE, 0.45, 0.75), strokePx: SW * unitPx };
+  const cutoff = track(g, 0, [[S.CUTOFF, 0.05, 0.3, 1], [S.DOORS, 0, 0.18, 0], [S.RECAP, 0.15, 0.35, 1], gone]);
+  const meaning = track(g, 0, [[S.CUTOFF, 0.35, 0.55, 1], [S.DOORS, 0, 0.18, 0]]);
+  const badges = track(g, 0, [[S.CUTOFF, 0.6, 0.8, 1], [S.DOORS, 0, 0.18, 0]]);
+  // Recap: zoom in on the line, then thicken it and turn its label black.
+  const zoomTo = ZOOM[narrow ? "narrow" : "wide"];
+  const zoom = at(S.RECAP, 0.4, 0.85);
+  const zoomK = lerp(1, zoomTo.k, zoom);
+  const zoomY = lerp(CUTOFF_LINE_Y, zoomTo.y, zoom);
+  const focus = at(S.RECAP, 0.55, 0.8);
+
+  /* ---------- troponin explainer ---------- */
+  const explainer = 1 - at(S.GRID_GRAY, 0, 0.15);
+  const heartIn = at(S.METERS, 0.08, 0.18);
+  const crack = at(S.METERS, 0.18, 0.28);
+  const shake = clamp01((g - S.METERS - 0.28) / 0.1);
+  const shakeX = Math.sin(shake * Math.PI * 5) * 4 * (1 - shake);
+  const vessel = at(S.METERS, 0.32, 0.42);
+  const flow = at(S.METERS, 0.44, 0.5);
+  const testTube = at(S.METERS, 0.45, 0.55);
+  const arrow = at(S.METERS, 0.72, 0.82);
+  const sameLine = at(S.METERS, 0.84, 0.94);
+
+  /* ---------- participants ---------- */
+  const tagLayer = track(g, 0, [[S.GRID_GRAY, 0, 0.05, 1], [S.RECAP, 0, 0.2, 0]]);
+  const colored = at(S.GRID_COLOR, 0.35, 0.65);
+  const filled = at(S.TREND, 0.36, 0.46); // bar 1: details fade, tags fill with color
+  const grayCaption = track(g, 0, [[S.GRID_GRAY, 0.6, 0.75, 1], [S.GRID_COLOR, 0, 0.2, 0]]);
+  const colorCaption = track(g, 0, [[S.GRID_COLOR, 0.6, 0.75, 1], [S.TREND, 0, 0.1, 0]]);
 
   return (
     <>
@@ -234,22 +267,22 @@ export function PhysicalStage({ step, colorReady = true }: { step: number; color
         aria-label="Illustration for the Physical part of the story"
       >
         {/* ---------- scene 1: the emergency room ---------- */}
-        <g style={fade(intro, 1)}>
+        <g opacity={erText}>
           <text x={CX} y={140} fontSize={28} letterSpacing={9} textAnchor="middle" fill="var(--text-soft)" style={sans}>
             EMERGENCY ROOM
           </text>
         </g>
 
-        <line x1={100} x2={1500} y1={FLOOR_Y} y2={FLOOR_Y} stroke="var(--ink)" strokeWidth={SW} style={fade(showFloor)} />
+        <line x1={100} x2={1500} y1={FLOOR_Y} y2={FLOOR_Y} stroke="var(--ink)" strokeWidth={SW} opacity={floor} />
 
         {/* doors (steps 4 and 13): treatment room has a hospital cross */}
-        <g style={fade(inSteps(step, [S.DOORS, S.REWIND]))}>
+        <g opacity={doors}>
           <Door x={DOOR_LEFT} floorY={FLOOR_Y} label="TREATMENT" hospital />
-          <Door x={DOOR_RIGHT} floorY={FLOOR_Y} label="EXIT" active={step !== S.REWIND} />
+          <Door x={DOOR_RIGHT} floorY={FLOOR_Y} label="EXIT" active={step < S.ADJUST} />
         </g>
 
         {/* split screen: recovered vs. did not recover */}
-        <g style={fade(outcome)}>
+        <g opacity={split}>
           <line x1={CX} x2={CX} y1={100} y2={FLOOR_Y} stroke="var(--gray-400)" strokeWidth={1.5} strokeDasharray="6 6" />
           <text x={520} y={130} fontSize={17} letterSpacing={2.5} textAnchor="middle" fill="var(--text-soft)" style={sans}>
             RECOVERED
@@ -260,116 +293,96 @@ export function PhysicalStage({ step, colorReady = true }: { step: number; color
         </g>
 
         {/* characters */}
-        <Actor
-          x={womanX}
-          y={FLOOR_Y + riseY}
-          scale={CHAR_SCALE}
-          slow={outcome}
-          opacity={womanOp}
-          grayscale={outcome}
-          delay={step === S.ARRIVE ? 0.2 : step === S.OUTCOME ? 0.8 : 0}
-          fadeDelay={walking ? 0.6 : step === S.OUTCOME ? 0.8 : 0}
-        >
+        <Actor x={woman.x} y={woman.y} scale={CHAR_SCALE} opacity={woman.opacity} grayscale={woman.gray}>
           <g transform={`translate(${-CHARACTER_FEET.x} ${-CHARACTER_FEET.y})`}>
-            <Character who="female" tear={inSteps(step, [S.DOORS, S.OUTCOME, S.WHY])} />
-            <ChestPain show={intro} />
+            <Character who="female" tear={tear} />
+            <ChestPain amount={chestPain} />
           </g>
         </Actor>
         {/* a plain white cloth rises from her feet and covers her up to the head */}
-        <g className={outcome ? styles.cloth : undefined} style={{ opacity: outcome ? 1 : 0 }}>
-          <rect x={WOMAN_X[S.OUTCOME] - 172} y={222} width={344} height={FLOOR_Y + 8 - 222} rx={6} fill="#fff" stroke="var(--ink)" strokeWidth={SW} />
+        <g
+          transform={`translate(0 ${clothBottom}) scale(1 ${cloth}) translate(0 ${-clothBottom})`}
+          opacity={cloth > 0 ? 1 - at(S.METERS, 0, 0.12) : 0}
+        >
+          <rect x={OUTCOME_X.woman - 172} y={222} width={344} height={clothBottom - 222} rx={6} fill="#fff" stroke="var(--ink)" strokeWidth={SW} />
           <g stroke="var(--gray-200)" strokeWidth={3} strokeLinecap="round">
-            <line x1={WOMAN_X[S.OUTCOME] - 70} x2={WOMAN_X[S.OUTCOME] - 76} y1={250} y2={720} />
-            <line x1={WOMAN_X[S.OUTCOME] + 60} x2={WOMAN_X[S.OUTCOME] + 68} y1={250} y2={720} />
+            <line x1={OUTCOME_X.woman - 70} x2={OUTCOME_X.woman - 76} y1={250} y2={720} />
+            <line x1={OUTCOME_X.woman + 60} x2={OUTCOME_X.woman + 68} y1={250} y2={720} />
           </g>
         </g>
-        <Actor
-          x={manX}
-          y={FLOOR_Y + riseY}
-          scale={CHAR_SCALE}
-          slow={outcome}
-          delay={step === S.OUTCOME ? 0.2 : 0}
-          opacity={manVisible ? 1 : 0}
-          fadeDelay={walking ? 0.6 : step === S.OUTCOME ? 0.2 : 0}
-        >
+        <Actor x={man.x} y={man.y} scale={CHAR_SCALE} opacity={man.opacity}>
           <g transform={`translate(${-CHARACTER_FEET.x} ${-CHARACTER_FEET.y})`}>
-            <Character who="male" smile={outcome} />
-            <ChestPain show={intro} />
+            <Character who="male" smile={smile} />
+            <ChestPain amount={chestPain} />
           </g>
         </Actor>
 
-        {/* ---------- steps 1–3, 6: blood tubes with troponin stickers ---------- */}
-        <Actor
-          x={tubesBig ? TUBE_BIG.manX : MAN_X[0] + 215}
-          y={tubesBig ? TUBE_BIG.y : 420}
-          scale={tubesBig ? TUBE_BIG.scale : 0.55}
-          opacity={tubesOn ? 1 : 0}
-          fadeDelay={step === S.ARRIVE ? 1 : 0}
-        >
-          <StickerTube value={TROPONIN.man} color={MEN} showContent={step !== S.ARRIVE} animate={step === S.TUBE} strokePx={SW * unitPx} />
-        </Actor>
-        <Actor
-          x={tubesBig ? TUBE_BIG.womanX : WOMAN_X[0] + 215}
-          y={tubesBig ? TUBE_BIG.y : 420}
-          scale={tubesBig ? TUBE_BIG.scale : 0.55}
-          opacity={tubesOn ? 1 : 0}
-          fadeDelay={step === S.ARRIVE ? 1 : 0}
-        >
-          <StickerTube value={TROPONIN.woman} color={WOMEN} showContent={step !== S.ARRIVE} animate={step === S.TUBE} strokePx={SW * unitPx} />
-        </Actor>
-        {/* the 40 ng/L cutoff across both stickers */}
-        <g style={fade(inSteps(step, [S.CUTOFF]), 0.3)}>
-          <line x1={330} x2={1270} y1={CUTOFF_LINE_Y} y2={CUTOFF_LINE_Y} stroke="var(--ink)" strokeWidth={SW} strokeDasharray="10 6" />
-          <rect x={CX - 78} y={CUTOFF_LINE_Y - 16} width={156} height={32} rx={16} fill="#fff" stroke="var(--ink)" strokeWidth={SW} />
-          <text x={CX} y={CUTOFF_LINE_Y + 6} fontSize={17} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
-            {THRESHOLD.single} ng/L cutoff
-          </text>
-        </g>
-        {/* what the line means: above it = heart attack, below it = not */}
-        <g style={fade(step === S.CUTOFF, 0.5)}>
-          <g transform={`translate(${CX - 92} ${CUTOFF_LINE_Y - 56})`} style={{ color: "#c4161c" }}>
-            <Heart size={26} />
+        {/* ---------- steps 1–2, 10: blood tubes with troponin stickers and the 40 ng/L cutoff ---------- */}
+        <g transform={`translate(${CX} ${zoomY}) scale(${zoomK}) translate(${-CX} ${-CUTOFF_LINE_Y})`}>
+          {/* the tubes step back while the line is in focus */}
+          <g opacity={1 - 0.6 * focus}>
+            <Actor {...tube(MAN_START, TUBE_BIG.manX)}>
+              <StickerTube value={TROPONIN.man} color={MEN} {...sticker} />
+            </Actor>
+            <Actor {...tube(WOMAN_START, TUBE_BIG.womanX)}>
+              <StickerTube value={TROPONIN.woman} color={WOMEN} {...sticker} />
+            </Actor>
           </g>
-          <text x={CX - 70} y={CUTOFF_LINE_Y - 47} fontSize={20} fontWeight={700} letterSpacing={1} fill="#c4161c" style={sans}>
-            HEART ATTACK
-          </text>
-          <text x={CX} y={CUTOFF_LINE_Y + 52} fontSize={20} fontWeight={700} letterSpacing={1} textAnchor="middle" fill="var(--text-soft)" style={sans}>
-            NO HEART ATTACK
-          </text>
-        </g>
-        <g style={fade(step === S.CUTOFF, 0.6)}>
-          <Badge x={TUBE_BIG.manX} y={70} text="ABOVE 40 · HIGH RISK" solid width={200} />
-          <Badge x={TUBE_BIG.womanX} y={70} text="BELOW 40" width={200} />
+          {/* the 40 ng/L cutoff across both stickers; thicker line and solid label when zoomed in */}
+          <g opacity={cutoff}>
+            <line x1={330} x2={1270} y1={CUTOFF_LINE_Y} y2={CUTOFF_LINE_Y} stroke="var(--ink)" strokeDasharray="10 6" strokeWidth={lerp(SW, SW * 2, focus)} />
+            <rect ref={pillRef} x={CX - 78} y={CUTOFF_LINE_Y - 16} width={156} height={32} rx={16} stroke="var(--ink)" strokeWidth={SW} style={{ fill: blend("var(--paper)", "var(--ink)", focus) }} />
+            <text ref={pillTextRef} x={CX} y={CUTOFF_LINE_Y + 6} fontSize={17} fontWeight={700} textAnchor="middle" style={{ ...sans, fill: blend("var(--ink)", "var(--paper)", focus), visibility: burst ? "hidden" : undefined }}>
+              {THRESHOLD.single} ng/L cutoff
+            </text>
+          </g>
+          {/* what the line means: above it = heart attack, below it = not */}
+          <g opacity={meaning}>
+            <g transform={`translate(${CX - 92} ${CUTOFF_LINE_Y - 56})`} style={{ color: "#c4161c" }}>
+              <Heart size={26} />
+            </g>
+            <text x={CX - 70} y={CUTOFF_LINE_Y - 47} fontSize={20} fontWeight={700} letterSpacing={1} fill="#c4161c" style={sans}>
+              HEART ATTACK
+            </text>
+            <text x={CX} y={CUTOFF_LINE_Y + 52} fontSize={20} fontWeight={700} letterSpacing={1} textAnchor="middle" fill="var(--text-soft)" style={sans}>
+              NO HEART ATTACK
+            </text>
+          </g>
+          <g opacity={badges}>
+            <Badge x={TUBE_BIG.manX} y={70} text="ABOVE 40 · HIGH RISK" solid width={200} />
+            <Badge x={TUBE_BIG.womanX} y={70} text="BELOW 40" width={200} />
+          </g>
         </g>
 
         {/* lab cards over the characters (rewind scene) */}
-        <Actor x={womanX} y={CARD_Y} opacity={showCards ? 1 : 0}>
+        <Actor x={woman.x} y={CARD_Y} opacity={labCards}>
           <LabCard value={TROPONIN.woman} badge={{ text: `FLAGGED · ABOVE ${THRESHOLD.women}`, solid: true }} />
         </Actor>
-        <Actor x={manX} y={CARD_Y} opacity={showCards ? 1 : 0}>
+        <Actor x={man.x} y={CARD_Y} opacity={labCards}>
           <LabCard value={TROPONIN.man} badge={{ text: `FLAGGED · ABOVE ${THRESHOLD.men}`, solid: true }} />
         </Actor>
 
         {/* ---------- step 6: heart → vessel → test tube, with the 40 ng/L cutoff (graphic on the right) ---------- */}
-        <g transform={`translate(${narrow ? -440 : 0} 0)`}>
+        <g transform={`translate(${narrow ? -440 : 0} 0)`} opacity={explainer} display={heartIn > 0 && explainer > 0 ? undefined : "none"}>
           {/* vessel from the heart into the tube */}
-          <g className={on6 ? styles.beat2 : undefined} style={{ opacity: on6 ? undefined : 0 }}>
+          <g opacity={vessel}>
             <path d={VESSEL} fill="none" stroke="var(--ink)" strokeWidth={38} strokeLinejoin="round" />
             <path d={VESSEL} fill="none" stroke="#f7d9d9" strokeWidth={34} strokeLinejoin="round" />
           </g>
           {/* cracked heart leaking troponin */}
-          <g className={on6 ? styles.beat1 : undefined} style={{ opacity: on6 ? undefined : 0 }}>
-            <g className={on6 ? styles.shake : undefined}>
+          <g opacity={heartIn}>
+            <g transform={`translate(${shakeX} 0)`}>
               <g transform="translate(1010 250)">
                 <Heart size={190} fill="#c4161c" />
                 <path
                   d="M-5 -65 L14 -30 L-9 -4 L12 26"
                   pathLength={100}
+                  strokeDasharray={100}
+                  strokeDashoffset={100 * (1 - crack)}
                   fill="none"
                   stroke="var(--ink)"
                   strokeWidth={SW}
                   strokeLinejoin="round"
-                  className={on6 ? styles.crack : undefined}
                 />
               </g>
             </g>
@@ -378,22 +391,22 @@ export function PhysicalStage({ step, colorReady = true }: { step: number; color
             </text>
           </g>
           {/* troponin particles flowing through the vessel */}
-          <g style={{ opacity: on6 ? 1 : 0 }}>
+          <g opacity={flow}>
             {[0, 0.8, 1.6, 2.4].map((d) => (
-              <circle key={d} r={6} fill="var(--ink)" className={on6 ? styles.flow : undefined} style={{ animationDelay: `${1.7 + d}s` }} />
+              <circle key={d} r={6} fill="var(--ink)" className={styles.flow} style={{ animationDelay: `${-d}s` }} />
             ))}
           </g>
           {/* the blood test tube with its sticker (neutral level, no patient value) */}
-          <g className={on6 ? styles.beat3 : undefined} style={{ opacity: on6 ? undefined : 0 }}>
+          <g opacity={testTube}>
             <g transform={`translate(${TUBE6.x} ${TUBE6.y}) scale(${TUBE6.k})`}>
-              <StickerTube value={50} color="var(--gray-600)" showContent animate={on6} strokePx={SW * unitPx} hideValue delay={3.4} />
+              <StickerTube value={50} color="var(--gray-600)" content={at(S.METERS, 0.55, 0.65)} grow={at(S.METERS, 0.58, 0.72)} strokePx={SW * unitPx} hideValue />
             </g>
             <text x={TUBE6.x} y={TUBE6.y + 148 * TUBE6.k + 30} fontSize={16} textAnchor="middle" fill="var(--text-soft)" style={sans}>
               blood test
             </text>
           </g>
           {/* higher = more damage */}
-          <g className={on6 ? styles.beat4 : undefined} style={{ opacity: on6 ? undefined : 0 }}>
+          <g opacity={arrow}>
             <line x1={1385} x2={1385} y1={TUBE6.barBottom} y2={TUBE6.barTop + 8} stroke="var(--ink)" strokeWidth={SW} />
             <path d={`M1385 ${TUBE6.barTop - 4} l-9 16 h18 z`} fill="var(--ink)" />
             <text x={1405} y={TUBE6.barTop + 50} fontSize={18} fill="var(--ink)" style={sans}>
@@ -404,7 +417,7 @@ export function PhysicalStage({ step, colorReady = true }: { step: number; color
             </text>
           </g>
           {/* one cutoff for everyone */}
-          <g className={on6 ? styles.beat5 : undefined} style={{ opacity: on6 ? undefined : 0 }}>
+          <g opacity={sameLine}>
             <line x1={1130} x2={1365} y1={TUBE6.cutY} y2={TUBE6.cutY} stroke="var(--ink)" strokeWidth={SW} strokeDasharray="10 6" />
             <rect x={1130 - 78} y={TUBE6.cutY - 16} width={156} height={32} rx={16} fill="#fff" stroke="var(--ink)" strokeWidth={SW} />
             <text x={1130} y={TUBE6.cutY + 6} fontSize={17} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
@@ -416,60 +429,45 @@ export function PhysicalStage({ step, colorReady = true }: { step: number; color
           </g>
         </g>
 
-        {/* ---------- step 10: the single threshold, does it fit everyone? ---------- */}
-        <g style={fade(step === S.RECAP)}>
-          <g transform="translate(0 -40)">
-            <g transform="translate(900 440)">
-              <Meter value={TROPONIN.man} color={MEN} label="Man" />
-            </g>
-            <g transform="translate(1150 440)">
-              <Meter value={TROPONIN.woman} color={WOMEN} label="Woman" />
-            </g>
-            <line
-              x1={800}
-              x2={1250}
-              y1={440 - THRESHOLD.single * METER_K}
-              y2={440 - THRESHOLD.single * METER_K}
-              stroke="var(--ink)"
-              strokeWidth={SW}
-              strokeDasharray="10 6"
-            />
-            <text x={800} y={440 - THRESHOLD.single * METER_K - 10} fontSize={18} fontWeight={700} fill="var(--ink)" style={sans}>
-              {THRESHOLD.single} ng/L
-            </text>
-            <Badge x={900} y={165} text="FLAGGED" solid />
-            <Badge x={1150} y={165} text="NORMAL?" />
-            <QuestionMark x={1150} y={135} size={90} />
+        {/* ---------- steps 7–9: the 100 participants ---------- */}
+        {tagLayer > 0 && (
+          <g opacity={tagLayer}>
+            {PLACED_TAGS.map((t) => {
+              const group = t.women ? WOMEN : MEN;
+              if (t.extra) {
+                // bars 2–8 drop into place, one after the other, bottom rows first
+                const from = barStart(t.b) + t.row * 0.007;
+                const v = at(S.TREND, from, from + 0.08);
+                if (v <= 0) return null;
+                return (
+                  <g key={t.key} transform={`translate(${narrowX(t.bar.x, narrow)} ${t.bar.y - 70 * (1 - v)}) scale(${t.bar.k})`} opacity={v}>
+                    <NameTag fill={group} simple />
+                  </g>
+                );
+              }
+              // fly in from outside the grid (step 7), …
+              const scatter = TAG_SCATTER[t.i];
+              const start = 0.1 + (scatter.delay / 0.72) * 0.35;
+              const away = (1 - clamp01((g - S.GRID_GRAY - start) / 0.45)) ** 3;
+              // …then the two left columns move into bar 1 while the others fade out (step 9)
+              const from = 0.08 + (t.row / 9) * 0.12;
+              const move = t.keep ? at(S.TREND, from, from + 0.18) : 0;
+              const opacity = t.keep ? 1 : 1 - at(S.TREND, 0, 0.12);
+              if (opacity <= 0) return null;
+              const x = lerp(t.grid.x, narrowX(t.bar.x, narrow), move);
+              const y = lerp(t.grid.y, t.bar.y, move);
+              return (
+                <g key={t.key} transform={`translate(${x} ${y}) scale(${lerp(t.grid.k, t.bar.k, move)})`} opacity={opacity}>
+                  <g transform={away > 0 ? `translate(${scatter.dx * away} ${scatter.dy * away}) rotate(${scatter.rot * away} ${TAG.w / 2} ${TAG.h / 2})` : undefined}>
+                    <NameTag fill={blend("var(--gray-400)", group, Math.round(colored * 50) / 50)} flat={t.keep ? Math.round(filled * 50) / 50 : 0} />
+                  </g>
+                </g>
+              );
+            })}
           </g>
-        </g>
-
-        {/* ---------- steps 8–10: the 100 participants ---------- */}
-        <g style={{ opacity: tagLayerOpacity, transition: "opacity 0.6s" }}>
-          {PLACED_TAGS.map((t) => {
-            const isBar = step >= S.TREND;
-            const pos = isBar ? t.bar : t.grid;
-            const visible = t.extra ? isBar : !isBar || t.keep;
-            const dropped = t.extra && !isBar; // extra bar tags wait above their place and drop in
-            const fill = !colored ? "var(--gray-400)" : t.women ? WOMEN : MEN;
-            return (
-              <g
-                key={t.key}
-                className={styles.place}
-                style={
-                  {
-                    transform: `translate(${isBar ? narrowX(pos.x, narrow) : pos.x}px, ${pos.y + (dropped ? -70 : 0)}px) scale(${pos.k})`,
-                    opacity: visible ? 1 : 0,
-                    "--pd": `${isBar ? t.delay : 0}s`,
-                  } as React.CSSProperties
-                }
-              >
-                <NameTag x={0} y={0} fill={fill} gathered={gridGathered} scatter={t.extra ? undefined : TAG_SCATTER[t.i]} simple={t.extra} flat={flat} />
-              </g>
-            );
-          })}
-        </g>
+        )}
         {/* captions above the grid (the text card covers the middle of the screen) */}
-        <g style={fade(step === S.GRID_GRAY)}>
+        <g opacity={grayCaption}>
           <text x={CX} y={118} fontSize={22} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
             1986–1990 · 32 major cardiovascular trials
           </text>
@@ -477,31 +475,42 @@ export function PhysicalStage({ step, colorReady = true }: { step: number; color
             Each name tag = 1 of 100 participants in an average trial
           </text>
         </g>
-        <g style={fade(step === S.GRID_COLOR && colorReady, 0.3)}>
+        <g opacity={colorCaption}>
           <text x={CX} y={140} fontSize={36} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
             <tspan fill={WOMEN}>20 women</tspan> : <tspan fill={MEN}>80 men</tspan>
           </text>
         </g>
 
-        {/* ---------- steps 10–11: women’s share over eight periods ---------- */}
-        <Actor opacity={step === S.TREND ? 1 : step === S.RECAP ? 0.12 : 0}>
-          <TrialChart animate={step === S.TREND} narrow={narrow} />
+        {/* ---------- step 9: women’s share over eight periods ---------- */}
+        <Actor opacity={track(g, 0, [[S.TREND, 0.02, 0.12, 1], [S.RECAP, 0, 0.2, 0]])}>
+          <TrialChart g={g} narrow={narrow} />
         </Actor>
 
-        {/* ---------- step 12: before / after sex-specific thresholds ---------- */}
-        <Actor opacity={step === S.ADJUST ? 1 : 0}>
-          <BeforeAfterChart animate={step === S.ADJUST} />
+        {/* ---------- step 11: before / after sex-specific thresholds ---------- */}
+        <Actor opacity={track(g, 0, [[S.ADJUST, SCENE_SWAP, SCENE_SWAP + 0.001, 1], [S.REWIND, 0, 0.15, 0]])}>
+          <BeforeAfterChart before={at(S.ADJUST, 0.68, 0.82)} after={at(S.ADJUST, 0.78, 0.94)} />
         </Actor>
       </svg>
       {source && <SourceNote>{source}</SourceNote>}
+      {burst && (
+        <CutoffBurst
+          pill={pillRef}
+          pillText={pillTextRef}
+          label={`${THRESHOLD.single} ng/L cutoff`}
+          question={STEPS[S.ADJUST].title ?? ""}
+          narrow={narrow}
+          progress={burstProgress}
+          unitPx={unitPx}
+        />
+      )}
     </>
   );
 }
 
-function ChestPain({ show }: { show: boolean }) {
+function ChestPain({ amount }: { amount: number }) {
   return (
-    <g transform={`translate(${CHARACTER_CHEST.x} ${CHARACTER_CHEST.y})`} style={{ opacity: show ? 1 : 0, transition: "opacity 0.5s" }}>
-      <g className={show ? styles.pulse : undefined}>
+    <g transform={`translate(${CHARACTER_CHEST.x} ${CHARACTER_CHEST.y})`} opacity={amount}>
+      <g className={amount > 0 ? styles.pulse : undefined}>
         <Heart size={130} fill="#fff" />
       </g>
     </g>
@@ -520,41 +529,40 @@ function Badge({ x, y, text, solid, width = 124 }: { x: number; y: number; text:
 }
 
 const CH_LEFT = BARS.x0 - 30;
-const CH_RIGHT = BARS.x0 + 7 * BARS.step + BAR_W + 25;
+const CH_RIGHT = BARS.x0 + 7 * BARS.step + BAR_W + 27;
 const CH_MID = (CH_LEFT + CH_RIGHT) / 2;
 
 /** Axis, labels and reference line of the trend chart. The bars themselves are the name tags. */
-function TrialChart({ animate, narrow }: { animate: boolean; narrow: boolean }) {
+function TrialChart({ g, narrow }: { g: number; narrow: boolean }) {
   const ticks = [0, 20, 40, 60, 80, 100];
-  const refY = BARS.base - DISEASE_BURDEN_SHARE_WOMEN * PCT_PX;
+  const refY = pctY(DISEASE_BURDEN_SHARE_WOMEN);
   const mx = (x: number) => narrowX(x, narrow);
-  const late = (d: number): React.CSSProperties => ({ opacity: animate ? 1 : 0, transition: `opacity 0.6s ${animate ? d : 0}s` });
-  const top = BARS.base - 10 * BARS.row;
+  const show = (from: number, length = 0.06) => ({ opacity: span(g, S.TREND, from, from + length) });
   return (
     <g>
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={mx(CH_LEFT)} x2={mx(CH_RIGHT)} y1={BARS.base - t * PCT_PX} y2={BARS.base - t * PCT_PX} stroke={t === 0 ? "var(--ink)" : "var(--gray-200)"} strokeWidth={t === 0 ? SW : 1} />
-          <text x={mx(CH_LEFT) - 9} y={BARS.base - t * PCT_PX + 5} fontSize={15} textAnchor="end" fill="var(--text-soft)" style={sans}>
+          <line x1={mx(CH_LEFT)} x2={mx(CH_RIGHT)} y1={pctY(t)} y2={pctY(t)} stroke={t === 0 ? "var(--ink)" : "var(--gray-200)"} strokeWidth={t === 0 ? SW : 1} />
+          <text x={mx(CH_LEFT) - 9} y={pctY(t) + 5} fontSize={15} textAnchor="end" fill="var(--text-soft)" style={sans}>
             {t}%
           </text>
         </g>
       ))}
       {TRIAL_SHARES.map((d, i) => {
         const mid = mx(BARS.x0 + i * BARS.step + BAR_W / 2);
-        const tBar = i === 0 ? 0.6 : T_EXTRA + i * 0.55;
+        const from = i === 0 ? 0.32 : barStart(i) + 0.02;
         return (
           <g key={d.period}>
-            <text x={mid} y={BARS.base + 24} fontSize={14} textAnchor="middle" fill="var(--ink)" style={{ ...sans, ...late(tBar) }}>
+            <text x={mid} y={BARS.base + 24} fontSize={14} textAnchor="middle" fill="var(--ink)" style={{ ...sans, ...show(from) }}>
               {d.period}
             </text>
-            <text x={mid} y={BARS.base + 46} fontSize={16} fontWeight={700} textAnchor="middle" fill={WOMEN} style={{ ...sans, ...late(i === 0 ? 1.9 : tBar + 0.6) }}>
+            <text x={mid} y={BARS.base + 46} fontSize={16} fontWeight={700} textAnchor="middle" fill={WOMEN} style={{ ...sans, ...show(i === 0 ? 0.42 : from + 0.04) }}>
               {d.value.toFixed(1)}%
             </text>
           </g>
         );
       })}
-      <g style={late(T_EXTRA + 7 * 0.55 + 1.2)}>
+      <g style={show(0.93, 0.07)}>
         <line x1={mx(CH_LEFT)} x2={mx(CH_RIGHT)} y1={refY} y2={refY} stroke={WOMEN} strokeWidth={SW} strokeDasharray="8 6" />
         <text x={mx(CH_RIGHT) + 12} y={refY - 28} fontSize={15} fill="var(--ink)" style={sans}>
           <tspan x={mx(CH_RIGHT) + 12} fontWeight={700} fontSize={20} fill={WOMEN}>
@@ -571,10 +579,10 @@ function TrialChart({ animate, narrow }: { animate: boolean; narrow: boolean }) 
           </tspan>
         </text>
       </g>
-      <text x={mx(CH_MID)} y={top - 62} fontSize={20} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={{ ...sans, ...late(0.4) }}>
+      <text x={mx(CH_MID)} y={168} fontSize={20} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={{ ...sans, ...show(0.1, 0.1) }}>
         Share of participants in the average trial, by sex
       </text>
-      <text x={mx(CH_MID)} y={top - 38} fontSize={15} textAnchor="middle" fill="var(--text-soft)" style={{ ...sans, ...late(0.4) }}>
+      <text x={mx(CH_MID)} y={192} fontSize={15} textAnchor="middle" fill="var(--text-soft)" style={{ ...sans, ...show(0.1, 0.1) }}>
         Each name tag = 5% of participants (rounded to the nearest tag)
       </text>
     </g>
@@ -583,7 +591,8 @@ function TrialChart({ animate, narrow }: { animate: boolean; narrow: boolean }) 
 
 const BA = { base: 470, k: 0.09, w: 100 };
 
-function BeforeAfterChart({ animate }: { animate: boolean }) {
+/** `before` and `after`: how far those bars have grown (0 → 1). */
+function BeforeAfterChart({ before, after }: { before: number; after: number }) {
   const fmt = (n: number) => n.toLocaleString("en-US");
   const groups = [
     { name: "MEN", cx: 560, color: MEN, light: "var(--men-300)", d: IDENTIFIED.men, chip: "+114 (+4%)", range: `${THRESHOLD.single} → ${THRESHOLD.men} ng/L` },
@@ -602,28 +611,22 @@ function BeforeAfterChart({ animate }: { animate: boolean }) {
         ];
         return (
           <g key={g.name}>
-            {bars.map((b, i) => (
-              <g key={b.label}>
-                <rect
-                  x={b.x}
-                  y={BA.base - b.v * BA.k}
-                  width={BA.w}
-                  height={b.v * BA.k}
-                  fill={b.fill}
-                  stroke="var(--ink)"
-                  strokeWidth={SW}
-                  className={animate ? styles.grow : undefined}
-                  style={{ animationDelay: `${i * 0.6}s` }}
-                />
-                <text x={b.x + BA.w / 2} y={BA.base - b.v * BA.k - 10} fontSize={17} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
-                  {fmt(b.v)}
-                </text>
-                <text x={b.x + BA.w / 2} y={BA.base + 22} fontSize={14} textAnchor="middle" fill="var(--text-soft)" style={sans}>
-                  {b.label}
-                </text>
-              </g>
-            ))}
-            <text x={g.cx + 6 + BA.w / 2} y={BA.base - g.d.after * BA.k - 42} fontSize={21} fontWeight={700} textAnchor="middle" fill={g.color} style={sans}>
+            {bars.map((b, i) => {
+              const grown = i === 0 ? before : after;
+              const h = b.v * BA.k * grown;
+              return (
+                <g key={b.label}>
+                  <rect x={b.x} y={BA.base - h} width={BA.w} height={h} fill={b.fill} stroke="var(--ink)" strokeWidth={SW} opacity={grown > 0 ? 1 : 0} />
+                  <text x={b.x + BA.w / 2} y={BA.base - h - 10} fontSize={17} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans} opacity={grown}>
+                    {fmt(b.v)}
+                  </text>
+                  <text x={b.x + BA.w / 2} y={BA.base + 22} fontSize={14} textAnchor="middle" fill="var(--text-soft)" style={sans}>
+                    {b.label}
+                  </text>
+                </g>
+              );
+            })}
+            <text x={g.cx + 6 + BA.w / 2} y={BA.base - g.d.after * BA.k - 42} fontSize={21} fontWeight={700} textAnchor="middle" fill={g.color} style={sans} opacity={after}>
               {g.chip}
             </text>
             <text x={g.cx} y={BA.base + 52} fontSize={18} fontWeight={700} letterSpacing={2} textAnchor="middle" fill="var(--ink)" style={sans}>
