@@ -22,6 +22,8 @@ export type FundingStep = {
    *   undefined → empty placeholder slot (graphic not built yet)
    */
   chart?: 0 | CoinStage;
+  /** Shorter than one screen: this step only shows its graphic, so the reader moves on sooner. */
+  short?: boolean;
   /** A little taller than one screen: the graphic stays as it is for a moment before the next step. */
   hold?: boolean;
   /** Make this step tall; scrolling through it drives the chart animation (see FundingGraphic). */
@@ -80,7 +82,9 @@ export const FUNDING_STEPS: FundingStep[] = [
     body: ["First, the money. How much funding did each disease receive in 2019?"],
     source: MIRIN_SOURCE,
   }, // every condition, gray coins
-  { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
+  // coins colored by sex dominance; short, so the colored chart is on screen for about 0.75 screens
+  // of scrolling (the next step, the scrubbed fall, starts a quarter of a screen after this one)
+  { id: "chart-1b", chart: 2, short: true, source: MIRIN_SOURCE },
   // One tall step: scrolling through it plays the whole fall, and stops when the reader stops.
   // The colored stacks fly over and drop, at the same coin size, onto one female and one male pile
   // (chart 2). Axes and labels come back after the coins have landed.

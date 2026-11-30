@@ -33,3 +33,10 @@ div.hold {
   align-items: flex-start;
   padding-top: calc(50dvh - 80px);
 }
+
+/* A graphic-only step that is shorter than the screen (the shared .step is min-height: 100dvh).
+   The step after it starts when this one has scrolled up by its own height, so this sets how long
+   the graphic stays as it is. */
+div.short {
+  min-height: 25dvh;
+}
