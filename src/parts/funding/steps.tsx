@@ -1,0 +1,111 @@
+import type { ReactNode } from "react";
+import type { TextOverlayVariant } from "@/components/TextOverlay/TextOverlay";
+
+/**
+ * Story steps for the Funding part (Part 3) — one entry per scroll step.
+ * Text is copied from the Figma frames 03-1 … 03-9 ("Women Health Data").
+ * The index of each entry is the `step` number the stage graphic receives.
+ */
+export type FundingStep = {
+  /** Figma frame number, e.g. "03-1". Also names the placeholder graphic slot. */
+  id: string;
+  variant: TextOverlayVariant;
+  title: string;
+  body: string[];
+  /** Citation at the bottom of the stage. Omit when the frame has none. */
+  source?: ReactNode;
+};
+
+const MIRIN_SOURCE = (
+  <>
+    Mirin, Arthur A. “Gender Disparity in the Funding of Diseases by the U.S. National Institutes
+    of Health.” <em>Journal of Women’s Health</em>, vol. 30, no. 7, 2021, pp. 956–963,{" "}
+    <a href="https://doi.org/10.1089/jwh.2020.8682" target="_blank" rel="noopener noreferrer">
+      https://doi.org/10.1089/jwh.2020.8682
+    </a>
+    .
+  </>
+);
+
+export const FUNDING_STEPS: FundingStep[] = [
+  {
+    id: "03-1",
+    variant: "light",
+    title: "Are we closing the gap?",
+    body: [
+      "Women’s health may seem to be receiving more attention recently. Therefore, it would be easy to assume that research funding is keeping pace. Let’s investigate if this is true.",
+    ],
+    source: "Illustrative introduction. No data shown.",
+  },
+  {
+    id: "03-2",
+    variant: "light",
+    title: "The funding numbers look reassuring",
+    body: [
+      "Based on data collected during a study in 2019, reported funding for conditions affecting predominantly women adds up to $10.8 billion. For conditions affecting predominantly men, the sum is $10.2 billion.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+  {
+    id: "03-3",
+    variant: "light",
+    title: "More funding. Enough funding?",
+    body: [
+      "Research studies that are female-dominant and semidominant categories claim a larger sum of funding than those that focus on men. At first glance, that might look reassuring, given the medical needs of women. But a dollar amount alone cannot tell us whether funding is enough.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+  {
+    id: "03-4",
+    variant: "light",
+    title: "What the dollar amounts leave out",
+    body: [
+      "To put funding in context, we also need to assess the impact of specific conditions. The study measures this burden in disability-adjusted life years, or DALYs.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+  {
+    id: "03-5",
+    variant: "light",
+    title: "A different question",
+    body: [
+      "Instead of asking which group receives more dollars, ask: how does each condition’s funding align with the estimation of its burden?",
+    ],
+  },
+  {
+    id: "03-6",
+    variant: "light",
+    title: "Read the ratio",
+    body: [
+      "Divide actual funding by the study’s estimate. A ratio of 1 means they match. Below 1 means funding falls below the burden-based benchmark. The farther below 1, the larger the shortfall.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+  {
+    id: "03-7",
+    variant: "light",
+    title: "The larger sum hides the gaps",
+    body: [
+      "Now the picture changes. Despite receiving large funding sums, 15 of the 26 female-dominant and semidominant conditions fall below the burden-based benchmark. Among the 16 male-dominant and semidominant conditions, only two do.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+  {
+    id: "03-8",
+    variant: "light",
+    title: "For some conditions, the gap is enormous",
+    body: [
+      "Migraine research received about 8% of its burden-based funding estimate. Endometriosis received about 18%. As these examples indicate, substantial-looking totals can coexist with deep shortfalls for individual conditions.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+  {
+    id: "03-9",
+    variant: "light",
+    title: "Similar dollars do not mean similar support",
+    body: [
+      "As a result, although the funding totals looked promising, they concealed how unevenly research support matched disease burden. To understand the gap, we have to ask not just how much is funded—but whether that funding reflects the severity of health impact.",
+    ],
+    source: MIRIN_SOURCE,
+  },
+];

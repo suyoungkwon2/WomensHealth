@@ -1,28 +1,27 @@
 "use client";
 
-import type { FundingScene } from "./steps";
+import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
-const SCENES: FundingScene[] = ["intro", "chart", "detail", "outro"];
-
 /**
- * Pinned graphic for the Funding part.
- * Every scene stays mounted and fades in/out with CSS, so transitions are smooth.
- * Build each scene's real graphic (SVG/CSS) in its own component and drop it in below.
+ * Pinned graphic for the Funding part — one slot per step (Figma frames 03-1 … 03-9).
+ * Every slot stays mounted and fades in/out with CSS, so transitions are smooth.
+ * Data visualizations are not built yet: each slot is an empty placeholder.
+ * Build each scene's real graphic in its own component and drop it in below.
  */
-export function FundingGraphic({ scene }: { scene: FundingScene }) {
+export function FundingGraphic({ step }: { step: number }) {
   return (
     <div className={styles.root}>
-      {SCENES.map((s) => (
+      {FUNDING_STEPS.map((s, i) => (
         <div
-          key={s}
+          key={s.id}
           className={styles.scene}
-          data-active={s === scene || undefined}
-          aria-hidden={s !== scene}
+          data-active={i === step || undefined}
+          aria-hidden={i !== step}
         >
           {/* TODO: replace with the real graphic for this scene */}
           <div className={styles.placeholder}>
-            <span className="t-label">scene · {s}</span>
+            <span className="t-label">graphic · {s.id}</span>
           </div>
         </div>
       ))}

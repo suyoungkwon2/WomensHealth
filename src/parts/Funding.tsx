@@ -9,27 +9,30 @@ import {
   TextOverlay,
 } from "@/components";
 import { FundingGraphic } from "./funding/FundingGraphic";
-import { FUNDING_SOURCE, FUNDING_STEPS } from "./funding/steps";
+import { FUNDING_STEPS } from "./funding/steps";
 
 /**
  * Part: Funding. Owner edits ONLY this file (plus new files under src/parts/funding/).
- *   - Story text → funding/steps.ts
- *   - Graphics   → funding/FundingGraphic.tsx (one scene per step)
+ *   - Story text + sources → funding/steps.tsx (one entry per Figma frame 03-1 … 03-9)
+ *   - Graphics             → funding/FundingGraphic.tsx (one slot per step)
  */
 export function FundingPart() {
   return (
     <ScrollySection id="funding" part>
       <ScrollyStage>
-        {(step) => (
-          <>
-            <StageTitle>Funding</StageTitle>
-            <FundingGraphic scene={(FUNDING_STEPS[step] ?? FUNDING_STEPS[0]).scene} />
-            <SourceNote>{FUNDING_SOURCE}</SourceNote>
-          </>
-        )}
+        {(step) => {
+          const source = FUNDING_STEPS[step]?.source;
+          return (
+            <>
+              <StageTitle>Funding</StageTitle>
+              <FundingGraphic step={step} />
+              {source && <SourceNote>{source}</SourceNote>}
+            </>
+          );
+        }}
       </ScrollyStage>
-      {FUNDING_STEPS.map((s, i) => (
-        <ScrollyStep key={i}>
+      {FUNDING_STEPS.map((s) => (
+        <ScrollyStep key={s.id}>
           <TextOverlay variant={s.variant} title={s.title}>
             {s.body.map((p, j) => (
               <p key={j}>{p}</p>
