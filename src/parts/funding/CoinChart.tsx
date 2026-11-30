@@ -227,16 +227,19 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         ))}
       </g>
 
+      {/* One title for chart 1 and 1b (same chart, only the colors change); the subtitle and legend below it change */}
+      <text className={styles.chartTitle} x={22} y={88}>
+        Funding amount of each disease
+      </text>
+
       {/* Legend of chart 1 / 1b */}
       <g className={styles.show} data-on={on(stage === 1)}>
-        <text className={styles.chartTitle} x={22} y={88}>Funding amount of each disease</text>
         <text className={styles.legendTitle} x={22} y={120}>2019 · USD · 74 Diseases</text>
         <Swatch x={38} y={150} className={styles.cGray} />
         <text className={styles.legendText} x={56} y={156}>1 coin = $100 million</text>
       </g>
 
       <g className={styles.show} data-on={on(stage >= 2)}>
-        <text className={styles.chartTitle} x={22} y={88}>Who does each disease mostly affect?</text>
         <text className={styles.legendTitle} x={22} y={120}>2019 · USD · 74 Diseases by sex dominance</text>
         <Swatch x={38} y={150} className={styles.cGray} />
         <text className={styles.legendText} x={56} y={156}>1 coin = $100 million</text>

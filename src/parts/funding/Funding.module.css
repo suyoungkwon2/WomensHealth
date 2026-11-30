@@ -17,9 +17,8 @@ div.cardRight {
   width: min(460px, 100%);
 }
 
-/* Very small centered card: one short line that passes through the middle of the screen. */
+/* One short line that passes through the middle of the screen. It is the same card as the others
+   (padding, radius, type size come from the shared TextOverlay); only the width is narrower. */
 div.cardSmall {
-  --fs-body-overlay: var(--fs-body);
-  width: min(300px, 100%);
-  padding: 16px 20px;
+  width: min(460px, 100%);
 }
