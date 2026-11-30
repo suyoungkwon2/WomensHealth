@@ -169,8 +169,8 @@ function build() {
 
 export const LAYOUT = build();
 
-/** Height of the tallest stack; the build-up animation of chart 1 rises at this many units per full progress. */
-export const MAX_BLOCK_HEIGHT = Math.max(...LAYOUT.blocks.map((b) => b.height));
+/** Number of coins in the tallest stack (Cancer); chart 1's build-up adds one coin per step, up to this. */
+export const MAX_COINS = Math.max(...LAYOUT.blocks.map((b) => b.thicknesses.length));
 
 /** "$6.5B" for billions, "$897M" for millions. */
 export function formatMoney(millions: number): string {

@@ -6,7 +6,6 @@ import {
   CHART1,
   CHART2,
   LAYOUT,
-  MAX_BLOCK_HEIGHT,
   PITCH,
   SCROLL_AWAY,
   SMALL,
@@ -91,18 +90,21 @@ function topFaceYs(thicknesses: number[]): number[] {
 }
 
 /** A column of coins for one block, bottom to top. Local origin = bottom-center of the block. */
-function Coins({ block, className }: { block: Block; className: string }) {
+function Coins({ block, className, ramp = false }: { block: Block; className: string; ramp?: boolean }) {
   const tops = topFaceYs(block.thicknesses);
   return (
     <>
       {block.thicknesses.map((t, k) => {
         const y = tops[k];
+        // Gray coins (the layer that is visible while chart 1 builds up) fade in one by one, see CSS.
+        const cls = ramp ? `${className} ${styles.coinItem}` : className;
+        const idx = { ["--k" as string]: k } as CSSProperties;
         if (t >= PITCH) {
-          return <use key={k} href={`#${ID_COIN}`} y={y} className={className} />;
+          return <use key={k} href={`#${ID_COIN}`} y={y} className={cls} style={idx} />;
         }
         // The last coin is thinner when funding isn't a whole number of $100M coins.
         return (
-          <g key={k} transform={`translate(0 ${y})`} className={className}>
+          <g key={k} transform={`translate(0 ${y})`} className={cls} style={idx}>
             <CoinShape size={SMALL} t={t} />
           </g>
         );
@@ -134,7 +136,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
       role="img"
       aria-label={ARIA[stage]}
       aria-hidden={!visible}
-      style={{ ["--D" as string]: SCROLL_AWAY, ["--hmax" as string]: MAX_BLOCK_HEIGHT.toFixed(2) } as CSSProperties}
+      style={{ ["--D" as string]: SCROLL_AWAY } as CSSProperties}
     >
       <Defs />
 
@@ -185,14 +187,13 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
             ["--y1" as string]: b.p2.y.toFixed(2),
             ["--s" as string]: b.start.toFixed(4),
             ["--w" as string]: b.span.toFixed(4),
-            ["--h" as string]: b.height.toFixed(2),
           } as CSSProperties;
           return (
             <g key={b.id} className={styles.block} data-group={b.group} style={vars}>
               <g className={styles.pos}>
                 {/* Gray coins, with the colored version fading in at stage 2. Coins keep their size while they fly and stack. */}
                 <g className={styles.small}>
-                  <Coins block={b} className={PALETTE["gender-neutral"]} />
+                  <Coins block={b} className={PALETTE["gender-neutral"]} ramp />
                   {colored && <Coins block={b} className={`${PALETTE[b.category]} ${styles.tint}`} />}
                 </g>
               </g>

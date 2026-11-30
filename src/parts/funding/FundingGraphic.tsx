@@ -4,6 +4,7 @@ import { useEffect, useRef, type CSSProperties } from "react";
 import { CoinChart, type CoinStage } from "./CoinChart";
 import { DalyDiagram } from "./DalyDiagram";
 import { RatioChart, type RatioView } from "./RatioChart";
+import { MAX_COINS } from "./data/coinLayout";
 import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
@@ -88,10 +89,15 @@ function useLeadIn(target: React.RefObject<HTMLElement | null>, fadeStep: number
       const center = rect.top + rect.height / 2; // the card sits in the middle of its step
       const t = Math.min(1, Math.max(0, (vh * 0.5 - center) / (vh * 0.35)));
       host.style.setProperty("--lead", t.toFixed(3));
-      // Slower, same start: used for build-up animations (chart 1's coins) that should keep going
-      // after the fade-in is done, until the next card is in the middle of the screen.
-      const build = reduce.matches ? 1 : Math.min(1, Math.max(0, (vh * 0.5 - center) / (vh * 0.9)));
-      host.style.setProperty("--build", build.toFixed(3));
+      // Build-up (chart 1's coins): starts only once the fade-in is complete (card centre at 15% of the
+      // screen) so the chart first shows up empty, then runs until the next card is in the middle of the
+      // screen. --nf is how many coins are "done" in every stack (see .coinItem in CoinChart.module.css).
+      const nmax = Number(host.dataset.nmax);
+      if (nmax) {
+        const build = reduce.matches ? 1 : Math.min(1, Math.max(0, (vh * 0.15 - center) / (vh * 0.6)));
+        host.style.setProperty("--build", build.toFixed(3));
+        host.style.setProperty("--nf", (build * (nmax + 1)).toFixed(3));
+      }
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -137,6 +143,7 @@ export function FundingGraphic({ step }: { step: number }) {
         className={`${styles.scene} ${styles.leadIn}`}
         data-active={chart ? true : undefined}
         data-ended={step > LAST_COIN_STEP || undefined}
+        data-nmax={MAX_COINS}
         style={{ ["--p" as string]: 0 } as CSSProperties}
       >
         <CoinChart stage={stage} visible gap={FUNDING_STEPS[step]?.annotate === "gap"} />

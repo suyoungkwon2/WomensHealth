@@ -88,15 +88,13 @@
   );
 }
 
-/* Build-up of chart 1: the parent sets --build (0 → 1) while the chart appears, and every stack rises
-   from its baseline at the same speed in units per progress, so short stacks finish first and the
-   tallest (Cancer) last. The clip is taken from the stack's own box (--h = its height); a small
-   negative inset on every side keeps strokes from being cut once it is fully built. */
-.small {
-  clip-path: inset(
-      max(-2px, calc((var(--h) + 6 - var(--build, 1) * (var(--hmax) + 6)) * 1px)) -2px -2px -2px
-    )
-    stroke-box;
+/* Build-up of chart 1: the parent sets --nf (0 … the number of coins in the tallest stack, with
+   decimals) while the chart appears. Coin number k (counted from the baseline, --k) fades in while
+   --nf passes k → k + 1, so coins appear one after another from the bottom of each stack and are
+   never cut in half. Short stacks are complete first; the tallest (Cancer) last. Without --nf
+   (every other stage) the coins are simply there. */
+.coinItem {
+  opacity: clamp(0, calc(var(--nf, 999) - var(--k)), 1);
 }
 
 /* Axes, labels and legend of chart 1 / 1b scroll up with the reader. */
