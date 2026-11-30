@@ -149,11 +149,11 @@
   fill: var(--text-soft);
 }
 .chartTitle {
-  /* what the chart is about; titles use the serif (design system) */
-  font-family: var(--font-serif);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  /* what the chart is about */
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   fill: var(--ink);
 }
 .legendTitle {

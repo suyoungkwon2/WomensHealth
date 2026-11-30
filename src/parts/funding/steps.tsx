@@ -39,6 +39,8 @@ export type FundingStep = {
   zoom?: boolean;
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
   align?: "left" | "right";
+  /** A very small centered card (one short line) instead of the full-size text card. */
+  size?: "small";
 };
 
 const MIRIN_SOURCE = (
@@ -64,15 +66,17 @@ export const FUNDING_STEPS: FundingStep[] = [
     chart: 0,
   },
   // Graphic-only steps between 03-1 and 03-2: coin chart builds up as the reader scrolls.
-  // A short lead-in so the reader knows what the chart is before it appears. The chart fades in
-  // (scroll-linked) once this card is more than half a screen up.
+  // The coin chart fades in (scroll-linked) as the 03-1 text scrolls away. Then a very small card
+  // passes through the middle of the screen to say what the chart shows.
   {
-    id: "03-1b",
-    chart: 0,
+    id: "chart-1",
+    chart: 1,
+    fadeIn: true,
+    size: "small",
     variant: "light",
-    body: ["Let’s look at the funding amount of each disease."],
-  },
-  { id: "chart-1", chart: 1, fadeIn: true, source: MIRIN_SOURCE }, // every condition, gray coins
+    body: ["First, the money. How much funding did each disease receive in 2019?"],
+    source: MIRIN_SOURCE,
+  }, // every condition, gray coins
   { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
   // One tall step: scrolling through it plays the whole fall, and stops when the reader stops.
   // The colored stacks fly over and drop, at the same coin size, onto one female and one male pile

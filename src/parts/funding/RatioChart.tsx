@@ -2,7 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { CONDITIONS, type Category } from "./data/conditions";
-import { CHART1, DISPLAY_NAME, VIEW } from "./data/coinLayout";
+import { CHART1, DISPLAY_NAME, PLOT_TOP, VIEW } from "./data/coinLayout";
 import styles from "./RatioChart.module.css";
 
 /**
@@ -24,8 +24,8 @@ import styles from "./RatioChart.module.css";
  *   "zoom"  zoomed in on Migraine and Endometriosis: the y axis is re-scaled to 0 – 1.2 and the
  *           x axis stretched, so the distance to the benchmark can be read off the new axis
  */
-const BASE = 550; // y of ratio 0
-const TOP = 120; // y of ratio MAX
+const BASE = CHART1.base; // y of ratio 0 (same baseline as the coin chart's first stages)
+const TOP = PLOT_TOP; // y of ratio MAX
 const MAX = 18;
 const R = 7.7; // circle radius (a small coin is 17 wide; columns are 18.6 apart)
 const COLUMN_W = (CHART1.right - CHART1.left) / CONDITIONS.length;
@@ -55,7 +55,7 @@ const ROWS = SORTED.map((c, i) => {
 
 // ---- zoom view (step 03-8): Migraine and Endometriosis ----
 const HIGHLIGHT = ["Migraine", "Endometriosis"];
-const ZOOM_PER_RATIO = 330; // px per ratio unit once zoomed (ratio 1 sits 330 above the baseline)
+const ZOOM_PER_RATIO = (BASE - TOP) / 1.2; // px per ratio unit once zoomed: ratio 1.2 is at the top of the plot
 const ZOOM_KX = 3.2; // horizontal stretch of the columns
 const ZOOM_CENTER_X = 560; // where the two highlighted columns end up (left of the right-hand text card)
 const yZoom = (ratio: number) => BASE - ratio * ZOOM_PER_RATIO;
@@ -119,7 +119,7 @@ export function RatioChart({ active, view = "all" }: { active: boolean; view?: R
       <defs>
         {/* keep marks inside the plot while zooming: nothing above the axis, nothing left of the y axis */}
         <clipPath id="ratio-clip-plot">
-          <rect x={CHART1.left} y={105} width={CHART1.right - CHART1.left} height={BASE + 30 - 105} />
+          <rect x={CHART1.left} y={TOP - 12} width={CHART1.right - CHART1.left} height={BASE + 30 - (TOP - 12)} />
         </clipPath>
         <clipPath id="ratio-clip-names">
           <rect x={CHART1.left} y={BASE} width={CHART1.right - CHART1.left} height={VIEW.h - BASE} />
@@ -258,30 +258,30 @@ export function RatioChart({ active, view = "all" }: { active: boolean; view?: R
       </g>
 
       {/* chart title, then the legend like the coin chart's */}
-      <text className={styles.chartTitle} x={22} y={32}>
+      <text className={styles.chartTitle} x={22} y={88}>
         Does funding match each disease’s burden?
       </text>
-      <text className={styles.legendTitle} x={22} y={54} data-off={off(view !== "all")}>
+      <text className={styles.legendTitle} x={22} y={120} data-off={off(view !== "all")}>
         2019 · Funding ratio · 74 Diseases
       </text>
-      <text className={styles.legendTitle} x={22} y={54} data-off={off(view !== "focus")}>
+      <text className={styles.legendTitle} x={22} y={120} data-off={off(view !== "focus")}>
         2019 · Funding ratio · 42 female- and male-category diseases
       </text>
-      <text className={styles.legendTitle} x={22} y={54} data-off={off(!zoom)}>
+      <text className={styles.legendTitle} x={22} y={120} data-off={off(!zoom)}>
         2019 · Funding ratio · zoomed in on ratios from 0 to 1.2
       </text>
       {LEGEND.map((l) => (
         <g key={l.cat} className={styles.swap} data-off={off(focus && l.cat === "gender-neutral")}>
-          <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={l.x} cy={78} r={6.5} />
-          <text className={styles.legendText} x={l.x + 18} y={84}>
+          <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={l.x} cy={150} r={6.5} />
+          <text className={styles.legendText} x={l.x + 18} y={156}>
             {l.label}
           </text>
         </g>
       ))}
       {/* the "below the benchmark" entry moves left to close the gap left by the gender-neutral entry */}
       <g className={styles.shift} style={{ transform: focus ? "translateX(-143px)" : "none" }}>
-        <rect className={styles.legendBand} x={869} y={72} width={16} height={13} />
-        <text className={styles.legendText} x={893} y={84}>
+        <rect className={styles.legendBand} x={869} y={144} width={16} height={13} />
+        <text className={styles.legendText} x={893} y={156}>
           Below the benchmark (ratio &lt; 1)
         </text>
       </g>

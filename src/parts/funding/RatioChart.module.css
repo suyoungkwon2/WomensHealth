@@ -74,10 +74,10 @@
 
 /* ---------- Legend ---------- */
 .chartTitle {
-  font-family: var(--font-serif);
-  font-size: 24px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   fill: var(--ink);
 }
 .legendTitle {

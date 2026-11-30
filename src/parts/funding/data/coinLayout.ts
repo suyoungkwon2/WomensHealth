@@ -11,17 +11,23 @@ import { CONDITIONS, type Category } from "./conditions";
  *
  * Each condition is one rigid "block" of coins. In chart 2 the block flies over the chart and drops onto the stack of its group.
  */
-export const VIEW = { w: 1480, h: 760 } as const;
+export const VIEW = { w: 1480, h: 876 } as const;
 export const COIN_MILLIONS = 100;
 export const PITCH = 5; // thickness of one coin = $100M
 export const UNIT_PER_BILLION = (PITCH * 1000) / COIN_MILLIONS; // 50 units per $1B
 
 /**
- * Chart 1's baseline is at y=550 (not 500) so its name labels end at the same height as chart 2's and
- * the ratio chart's: all charts then leave about the same space above the source note.
+ * Vertical rhythm shared by every chart on the stage (units of the 1480 × 876 viewBox, shown at ~0.9):
+ *   title baseline 88, subtitle 120, legend row 150 (text baseline 156), first gridline PLOT_TOP = 192,
+ *   and the last label ends at about 850. Gaps title → subtitle → legend → plot are all about 30px, the
+ *   top padding is about 64px. Every chart keeps its header and its bottom labels in the same places,
+ *   so the space above and below the graphics is the same from chart to chart.
+ * Chart 1's axis therefore runs to $9B (the data stops at $6.5B) and chart 2's to $12B: the baseline is
+ * what moves, and the plot always starts right under the header.
  */
-export const CHART1 = { left: 80, right: 1460, base: 550, maxBillion: 7 } as const;
-export const CHART2 = { left: 80, right: 1460, base: 700, maxBillion: 12 } as const;
+export const PLOT_TOP = 192;
+export const CHART1 = { left: 80, right: 1460, base: 642, maxBillion: 9 } as const; // 9B = 450 tall
+export const CHART2 = { left: 80, right: 1460, base: 792, maxBillion: 12 } as const; // 12B = 600 tall
 
 /**
  * Coin geometry copied from the Figma "Coin" component.

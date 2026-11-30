@@ -36,7 +36,15 @@ export function FundingPart() {
             <TextOverlay
               variant={s.variant}
               title={s.title}
-              className={s.align === "left" ? styles.cardLeft : s.align === "right" ? styles.cardRight : undefined}
+              className={
+                s.size === "small"
+                  ? styles.cardSmall
+                  : s.align === "left"
+                    ? styles.cardLeft
+                    : s.align === "right"
+                      ? styles.cardRight
+                      : undefined
+              }
             >
               {s.body?.map((p, j) => <p key={j}>{p}</p>)}
             </TextOverlay>
