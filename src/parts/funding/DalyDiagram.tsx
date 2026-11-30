@@ -31,7 +31,7 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
       className={styles.svg}
       viewBox="20 40 920 360"
       role="img"
-      aria-label="Schematic timeline from birth to expected lifespan. First, years in good health. After a condition's onset, health is lost through disability. After death, life is lost through premature death. The disability and premature death together are the disease burden, measured in disability-adjusted life years (DALYs): one DALY is one year of healthy life lost."
+      aria-label="Schematic timeline from birth to expected lifespan. First, years in good health. Once an illness begins, health is lost through disability. After death, life is lost through premature death. The disability and premature death together are the disease burden, measured in disability-adjusted life years (DALYs): one DALY is one year of healthy life lost."
     >
       <defs>
         {/* diagonal hatching for the years lived with disability */}
@@ -51,12 +51,12 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
         </text>
       </g>
 
-      {/* 2 — onset: health lost through disability */}
+      {/* 2 — the illness begins: health lost through disability */}
       <g className={styles.part} data-on={show(2)}>
         <rect className={styles.disabilityFill} x={480} y={BAR_TOP} width={180} height={BAR_BOTTOM - BAR_TOP} />
         <rect className={styles.disabilityHatch} x={480} y={BAR_TOP} width={180} height={BAR_BOTTOM - BAR_TOP} />
         <text className={styles.tiny} x={480} y={212} textAnchor="middle">
-          Onset
+          Illness begins
         </text>
         <line className={styles.rule} x1={570} x2={570} y1={162} y2={BAR_TOP} />
         <text className={styles.callout} x={564} y={127}>
