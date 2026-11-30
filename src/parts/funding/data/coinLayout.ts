@@ -62,6 +62,8 @@ export type Block = {
   group: Group;
   /** Coin thicknesses, bottom to top. */
   thicknesses: number[];
+  /** Total height of the stack (sum of the thicknesses). */
+  height: number;
   /** Block origin = bottom-center of the block, in chart 1 and in chart 2. */
   p1: { x: number; y: number };
   p2: { x: number; y: number };
@@ -126,6 +128,7 @@ function build() {
       category: c.category,
       group,
       thicknesses,
+      height,
       p1: { x: x1, y: CHART1.base },
       p2: { x: x1, y: CHART1.base },
       start: 2, // gray coins never move; they fade out
@@ -165,6 +168,9 @@ function build() {
 }
 
 export const LAYOUT = build();
+
+/** Height of the tallest stack; the build-up animation of chart 1 rises at this many units per full progress. */
+export const MAX_BLOCK_HEIGHT = Math.max(...LAYOUT.blocks.map((b) => b.height));
 
 /** "$6.5B" for billions, "$897M" for millions. */
 export function formatMoney(millions: number): string {

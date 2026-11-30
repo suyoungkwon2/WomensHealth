@@ -6,6 +6,7 @@ import {
   CHART1,
   CHART2,
   LAYOUT,
+  MAX_BLOCK_HEIGHT,
   PITCH,
   SCROLL_AWAY,
   SMALL,
@@ -133,7 +134,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
       role="img"
       aria-label={ARIA[stage]}
       aria-hidden={!visible}
-      style={{ ["--D" as string]: SCROLL_AWAY } as CSSProperties}
+      style={{ ["--D" as string]: SCROLL_AWAY, ["--hmax" as string]: MAX_BLOCK_HEIGHT.toFixed(2) } as CSSProperties}
     >
       <Defs />
 
@@ -184,6 +185,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
             ["--y1" as string]: b.p2.y.toFixed(2),
             ["--s" as string]: b.start.toFixed(4),
             ["--w" as string]: b.span.toFixed(4),
+            ["--h" as string]: b.height.toFixed(2),
           } as CSSProperties;
           return (
             <g key={b.id} className={styles.block} data-group={b.group} style={vars}>

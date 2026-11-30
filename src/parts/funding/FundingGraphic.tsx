@@ -79,6 +79,7 @@ function useLeadIn(target: React.RefObject<HTMLElement | null>, fadeStep: number
     const prev = section?.querySelectorAll<HTMLElement>("[data-scrolly-step]")[fadeStep - 1];
     if (!host || !prev || fadeStep < 1) return;
 
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = 0;
     const update = () => {
       frame = 0;
@@ -87,6 +88,10 @@ function useLeadIn(target: React.RefObject<HTMLElement | null>, fadeStep: number
       const center = rect.top + rect.height / 2; // the card sits in the middle of its step
       const t = Math.min(1, Math.max(0, (vh * 0.5 - center) / (vh * 0.35)));
       host.style.setProperty("--lead", t.toFixed(3));
+      // Slower, same start: used for build-up animations (chart 1's coins) that should keep going
+      // after the fade-in is done, until the next card is in the middle of the screen.
+      const build = reduce.matches ? 1 : Math.min(1, Math.max(0, (vh * 0.5 - center) / (vh * 0.9)));
+      host.style.setProperty("--build", build.toFixed(3));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);

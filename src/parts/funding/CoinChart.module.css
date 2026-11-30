@@ -88,6 +88,17 @@
   );
 }
 
+/* Build-up of chart 1: the parent sets --build (0 → 1) while the chart appears, and every stack rises
+   from its baseline at the same speed in units per progress, so short stacks finish first and the
+   tallest (Cancer) last. The clip is taken from the stack's own box (--h = its height); a small
+   negative inset on every side keeps strokes from being cut once it is fully built. */
+.small {
+  clip-path: inset(
+      max(-2px, calc((var(--h) + 6 - var(--build, 1) * (var(--hmax) + 6)) * 1px)) -2px -2px -2px
+    )
+    stroke-box;
+}
+
 /* Axes, labels and legend of chart 1 / 1b scroll up with the reader. */
 .early {
   transform: translateY(calc(var(--p) * var(--D) * -1px));
@@ -124,6 +135,8 @@
 .valueLabel {
   font-size: 10px;
   fill: var(--text-soft);
+  /* the amount above each stack appears when the stacks are (almost) complete */
+  opacity: clamp(0, calc((var(--build, 1) - 0.8) / 0.2), 1);
 }
 .nameLabel {
   font-size: 10.5px;
