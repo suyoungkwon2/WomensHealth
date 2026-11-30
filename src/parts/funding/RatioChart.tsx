@@ -257,28 +257,31 @@ export function RatioChart({ active, view = "all" }: { active: boolean; view?: R
       })}
       </g>
 
-      {/* legend */}
-      <text className={styles.legendTitle} x={22} y={28} data-off={off(view !== "all")}>
+      {/* chart title, then the legend like the coin chart's */}
+      <text className={styles.chartTitle} x={22} y={32}>
+        Does funding match each disease’s burden?
+      </text>
+      <text className={styles.legendTitle} x={22} y={54} data-off={off(view !== "all")}>
         2019 · Funding ratio · 74 Diseases
       </text>
-      <text className={styles.legendTitle} x={22} y={28} data-off={off(view !== "focus")}>
+      <text className={styles.legendTitle} x={22} y={54} data-off={off(view !== "focus")}>
         2019 · Funding ratio · 42 female- and male-category diseases
       </text>
-      <text className={styles.legendTitle} x={22} y={28} data-off={off(!zoom)}>
+      <text className={styles.legendTitle} x={22} y={54} data-off={off(!zoom)}>
         2019 · Funding ratio · zoomed in on ratios from 0 to 1.2
       </text>
       {LEGEND.map((l) => (
         <g key={l.cat} className={styles.swap} data-off={off(focus && l.cat === "gender-neutral")}>
-          <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={l.x} cy={52} r={6.5} />
-          <text className={styles.legendText} x={l.x + 18} y={58}>
+          <circle className={`${styles.legendDot} ${FILL_CLASS[l.cat]}`} cx={l.x} cy={78} r={6.5} />
+          <text className={styles.legendText} x={l.x + 18} y={84}>
             {l.label}
           </text>
         </g>
       ))}
       {/* the "below the benchmark" entry moves left to close the gap left by the gender-neutral entry */}
       <g className={styles.shift} style={{ transform: focus ? "translateX(-143px)" : "none" }}>
-        <rect className={styles.legendBand} x={869} y={46} width={16} height={13} />
-        <text className={styles.legendText} x={893} y={58}>
+        <rect className={styles.legendBand} x={869} y={72} width={16} height={13} />
+        <text className={styles.legendText} x={893} y={84}>
           Below the benchmark (ratio &lt; 1)
         </text>
       </g>

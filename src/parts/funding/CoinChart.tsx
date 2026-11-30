@@ -229,25 +229,27 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
 
       {/* Legend of chart 1 / 1b */}
       <g className={styles.show} data-on={on(stage === 1)}>
-        <text className={styles.legendTitle} x={22} y={28}>2019 · USD · 74 Diseases</text>
-        <Swatch x={38} y={52} className={styles.cGray} />
-        <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
+        <text className={styles.chartTitle} x={22} y={32}>Funding amount of each disease</text>
+        <text className={styles.legendTitle} x={22} y={54}>2019 · USD · 74 Diseases</text>
+        <Swatch x={38} y={78} className={styles.cGray} />
+        <text className={styles.legendText} x={56} y={84}>1 coin = $100 million</text>
       </g>
 
       <g className={styles.show} data-on={on(stage >= 2)}>
-        <text className={styles.legendTitle} x={22} y={28}>2019 · USD · 74 Diseases by sex dominance</text>
-        <Swatch x={38} y={52} className={styles.cGray} />
-        <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
-        <Swatch x={262} y={52} className={styles.cFemale} />
-        <text className={styles.legendText} x={280} y={58}>Female-dominant</text>
-        <Swatch x={432} y={52} className={styles.cFemaleLight} />
-        <text className={styles.legendText} x={450} y={58}>Female-semidominant</text>
-        <Swatch x={622} y={52} className={styles.cMale} />
-        <text className={styles.legendText} x={640} y={58}>Male-dominant</text>
-        <Swatch x={762} y={52} className={styles.cMaleLight} />
-        <text className={styles.legendText} x={780} y={58}>Male-semidominant</text>
-        <Swatch x={942} y={52} className={styles.cGray} />
-        <text className={styles.legendText} x={960} y={58}>Gender-neutral</text>
+        <text className={styles.chartTitle} x={22} y={32}>Who does each disease mostly affect?</text>
+        <text className={styles.legendTitle} x={22} y={54}>2019 · USD · 74 Diseases by sex dominance</text>
+        <Swatch x={38} y={78} className={styles.cGray} />
+        <text className={styles.legendText} x={56} y={84}>1 coin = $100 million</text>
+        <Swatch x={262} y={78} className={styles.cFemale} />
+        <text className={styles.legendText} x={280} y={84}>Female-dominant</text>
+        <Swatch x={432} y={78} className={styles.cFemaleLight} />
+        <text className={styles.legendText} x={450} y={84}>Female-semidominant</text>
+        <Swatch x={622} y={78} className={styles.cMale} />
+        <text className={styles.legendText} x={640} y={84}>Male-dominant</text>
+        <Swatch x={762} y={78} className={styles.cMaleLight} />
+        <text className={styles.legendText} x={780} y={84}>Male-semidominant</text>
+        <Swatch x={942} y={78} className={styles.cGray} />
+        <text className={styles.legendText} x={960} y={84}>Gender-neutral</text>
       </g>
       </g>
 
@@ -268,17 +270,18 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         ))}
 
         <g>
-          <text className={styles.legendTitle} x={22} y={28}>2019 · USD · Sum of reported category funding</text>
-          <Swatch x={38} y={52} className={styles.cGray} />
-          <text className={styles.legendText} x={56} y={58}>1 coin = $100 million</text>
-          <Swatch x={262} y={52} className={styles.cFemale} />
-          <text className={styles.legendText} x={280} y={58}>Female-dominant</text>
-          <Swatch x={432} y={52} className={styles.cFemaleLight} />
-          <text className={styles.legendText} x={450} y={58}>Female-semidominant</text>
-          <Swatch x={622} y={52} className={styles.cMale} />
-          <text className={styles.legendText} x={640} y={58}>Male-dominant</text>
-          <Swatch x={762} y={52} className={styles.cMaleLight} />
-          <text className={styles.legendText} x={780} y={58}>Male-semidominant</text>
+          <text className={styles.chartTitle} x={22} y={32}>Total funding for women’s and men’s diseases</text>
+          <text className={styles.legendTitle} x={22} y={54}>2019 · USD · Sum of reported category funding</text>
+          <Swatch x={38} y={78} className={styles.cGray} />
+          <text className={styles.legendText} x={56} y={84}>1 coin = $100 million</text>
+          <Swatch x={262} y={78} className={styles.cFemale} />
+          <text className={styles.legendText} x={280} y={84}>Female-dominant</text>
+          <Swatch x={432} y={78} className={styles.cFemaleLight} />
+          <text className={styles.legendText} x={450} y={84}>Female-semidominant</text>
+          <Swatch x={622} y={78} className={styles.cMale} />
+          <text className={styles.legendText} x={640} y={84}>Male-dominant</text>
+          <Swatch x={762} y={78} className={styles.cMaleLight} />
+          <text className={styles.legendText} x={780} y={84}>Male-semidominant</text>
         </g>
       </g>
       {/* Annotation for step 03-3: how much more the female pile holds than the male pile */}

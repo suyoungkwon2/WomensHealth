@@ -73,6 +73,13 @@
 }
 
 /* ---------- Legend ---------- */
+.chartTitle {
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  fill: var(--ink);
+}
 .legendTitle {
   font-size: 14px;
   font-weight: 600;

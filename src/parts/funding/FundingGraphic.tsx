@@ -12,7 +12,10 @@ const LAST_STAGE = Math.max(...FUNDING_STEPS.map((s) => s.chart ?? 0)) as CoinSt
 /** The tall step whose scroll distance scrubs the coin animation. */
 const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
 /** The step whose scene fades in while the step before it scrolls away. */
-const FADE_STEP = FUNDING_STEPS.findIndex((s) => s.fadeIn);
+const FADE_COIN = FUNDING_STEPS.findIndex((s) => s.fadeIn && s.chart);
+const FADE_RATIO = FUNDING_STEPS.findIndex((s) => s.fadeIn && s.scene === "ratio");
+/** Last step that shows the coin chart; after it the chart must go away. */
+const LAST_COIN_STEP = FUNDING_STEPS.map((s) => s.chart ?? 0).findLastIndex((c) => c > 0);
 /** Last step that shows the ratio chart; after it the chart must go away. */
 const LAST_RATIO_STEP = FUNDING_STEPS.map((s) => s.scene).lastIndexOf("ratio");
 /** From this step on the ratio chart shows only the colored conditions. */
@@ -69,12 +72,12 @@ function useScrubProgress(target: React.RefObject<HTMLElement | null>) {
  * once the card has gone more than half a screen up (card centre above mid-screen) and reaches 1
  * when the card is near the top. Same approach as useScrubProgress: no React state, one CSS variable.
  */
-function useLeadIn(target: React.RefObject<HTMLElement | null>) {
+function useLeadIn(target: React.RefObject<HTMLElement | null>, fadeStep: number) {
   useEffect(() => {
     const host = target.current;
     const section = document.getElementById("funding");
-    const prev = section?.querySelectorAll<HTMLElement>("[data-scrolly-step]")[FADE_STEP - 1];
-    if (!host || !prev || FADE_STEP < 1) return;
+    const prev = section?.querySelectorAll<HTMLElement>("[data-scrolly-step]")[fadeStep - 1];
+    if (!host || !prev || fadeStep < 1) return;
 
     let frame = 0;
     const update = () => {
@@ -97,7 +100,7 @@ function useLeadIn(target: React.RefObject<HTMLElement | null>) {
       window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [target]);
+  }, [target, fadeStep]);
 }
 
 /**
@@ -119,17 +122,19 @@ export function FundingGraphic({ step }: { step: number }) {
   const chartScene = useRef<HTMLDivElement>(null);
   useScrubProgress(chartScene);
   const ratioScene = useRef<HTMLDivElement>(null);
-  useLeadIn(ratioScene);
+  useLeadIn(ratioScene, FADE_RATIO);
+  useLeadIn(chartScene, FADE_COIN);
 
   return (
     <div className={styles.root}>
       <div
         ref={chartScene}
-        className={styles.scene}
+        className={`${styles.scene} ${styles.leadIn}`}
         data-active={chart ? true : undefined}
+        data-ended={step > LAST_COIN_STEP || undefined}
         style={{ ["--p" as string]: 0 } as CSSProperties}
       >
-        <CoinChart stage={stage} visible={Boolean(chart)} gap={FUNDING_STEPS[step]?.annotate === "gap"} />
+        <CoinChart stage={stage} visible gap={FUNDING_STEPS[step]?.annotate === "gap"} />
       </div>
 
       {/* Named scenes: one element each, shown while any step with that scene is active */}

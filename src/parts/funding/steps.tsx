@@ -29,7 +29,7 @@ export type FundingStep = {
   /** Named graphic for this step (instead of the coin chart). */
   scene?: "daly" | "ratio";
   /**
-   * Fade this step's scene in while the previous step's text card scrolls away: it starts when that
+   * Fade this step's graphic (coin chart or named scene) in while the previous step's text card scrolls away: it starts when that
    * card is half a screen up and is fully visible a little later (scroll-linked, so it rewinds too).
    */
   fadeIn?: boolean;
@@ -64,7 +64,15 @@ export const FUNDING_STEPS: FundingStep[] = [
     chart: 0,
   },
   // Graphic-only steps between 03-1 and 03-2: coin chart builds up as the reader scrolls.
-  { id: "chart-1", chart: 1, source: MIRIN_SOURCE }, // every condition, gray coins
+  // A short lead-in so the reader knows what the chart is before it appears. The chart fades in
+  // (scroll-linked) once this card is more than half a screen up.
+  {
+    id: "03-1b",
+    chart: 0,
+    variant: "light",
+    body: ["Let’s look at the funding amount of each disease."],
+  },
+  { id: "chart-1", chart: 1, fadeIn: true, source: MIRIN_SOURCE }, // every condition, gray coins
   { id: "chart-1b", chart: 2, source: MIRIN_SOURCE }, // coins colored by sex dominance
   // One tall step: scrolling through it plays the whole fall, and stops when the reader stops.
   // The colored stacks fly over and drop, at the same coin size, onto one female and one male pile
