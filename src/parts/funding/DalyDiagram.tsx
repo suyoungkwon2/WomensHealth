@@ -30,7 +30,7 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
   return (
     <svg
       className={styles.svg}
-      viewBox="20 40 920 360"
+      viewBox="20 40 920 380"
       role="img"
       aria-label="Schematic timeline from birth to expected lifespan. First, years in good health. Once an illness begins, health is lost through disability. After death, life is lost through premature death. The disability and premature death together are the disease burden, measured in disability-adjusted life years (DALYs): one DALY is one year of healthy life lost."
     >
@@ -94,7 +94,10 @@ export function DalyDiagram({ active, stage }: { active: boolean; stage: DalySta
           Disease burden
         </text>
         <text className={styles.soft} x={690} y={382} textAnchor="middle">
-          Measured in DALYs — 1 DALY = 1 year of healthy life lost
+          Measured in DALYs
+        </text>
+        <text className={styles.soft} x={690} y={402} textAnchor="middle">
+          1 DALY = 1 year of healthy life lost
         </text>
       </g>
     </svg>
