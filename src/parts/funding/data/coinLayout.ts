@@ -67,7 +67,7 @@ const COLUMN_W = (CHART1.right - CHART1.left) / CONDITIONS.length;
 const STACK_X: Record<Exclude<Group, "neutral">, number> = { female: 520, male: 960 };
 
 /** Shorter axis labels (same as the Figma charts) for names that would overflow the chart. */
-const DISPLAY_NAME: Record<string, string> = {
+export const DISPLAY_NAME: Record<string, string> = {
   "Perinatal period—Conditions Originating in Perinatal period": "Perinatal period conditions",
 };
 

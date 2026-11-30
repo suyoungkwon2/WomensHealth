@@ -3,6 +3,7 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { CoinChart, type CoinStage } from "./CoinChart";
 import { DalyDiagram } from "./DalyDiagram";
+import { RatioChart } from "./RatioChart";
 import { FUNDING_STEPS } from "./steps";
 import styles from "./FundingGraphic.module.css";
 
@@ -64,6 +65,7 @@ function useScrubProgress(target: React.RefObject<HTMLElement | null>) {
  */
 export function FundingGraphic({ step }: { step: number }) {
   const chart = FUNDING_STEPS[step]?.chart;
+  const scene = FUNDING_STEPS[step]?.scene;
   // When the chart is hidden, keep it in the stage it was last in so it fades out in place.
   const stage: CoinStage = chart ? chart : step < FIRST_CHART_STEP ? 1 : LAST_STAGE;
 
@@ -81,17 +83,20 @@ export function FundingGraphic({ step }: { step: number }) {
         <CoinChart stage={stage} visible={Boolean(chart)} gap={FUNDING_STEPS[step]?.annotate === "gap"} />
       </div>
 
+      {/* Named scenes: one element each, shown while any step with that scene is active */}
+      <div
+        className={`${styles.scene} ${styles.sceneRight}`}
+        data-active={scene === "daly" || undefined}
+        aria-hidden={scene !== "daly"}
+      >
+        <DalyDiagram active={scene === "daly"} />
+      </div>
+      <div className={styles.scene} data-active={scene === "ratio" || undefined} aria-hidden={scene !== "ratio"}>
+        <RatioChart active={scene === "ratio"} />
+      </div>
+
       {FUNDING_STEPS.map((s, i) =>
-        s.scene === "daly" ? (
-          <div
-            key={s.id}
-            className={`${styles.scene} ${styles.sceneRight}`}
-            data-active={i === step || undefined}
-            aria-hidden={i !== step}
-          >
-            <DalyDiagram active={i === step} />
-          </div>
-        ) : s.chart === undefined ? (
+        s.scene ? null : s.chart === undefined ? (
           <div
             key={s.id}
             className={styles.scene}

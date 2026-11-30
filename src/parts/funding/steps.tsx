@@ -27,7 +27,7 @@ export type FundingStep = {
   /** Extra annotation drawn on the chart during this step ("gap" = female vs male pile difference). */
   annotate?: "gap";
   /** Named graphic for this step (instead of the coin chart). */
-  scene?: "daly";
+  scene?: "daly" | "ratio";
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
   align?: "left";
 };
@@ -104,6 +104,7 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   {
     id: "03-6",
+    scene: "ratio", // Figma "chart 3 - ratio by condition"
     variant: "light",
     title: "Read the ratio",
     body: [
@@ -111,6 +112,8 @@ export const FUNDING_STEPS: FundingStep[] = [
     ],
     source: MIRIN_SOURCE,
   },
+  // Graphic-only step: the chart on its own after the text card has scrolled past.
+  { id: "03-6b", scene: "ratio", source: MIRIN_SOURCE },
   {
     id: "03-7",
     variant: "light",
