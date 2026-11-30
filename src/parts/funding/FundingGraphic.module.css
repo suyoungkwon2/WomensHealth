@@ -48,3 +48,9 @@
 .leadIn[data-active] {
   opacity: 1;
 }
+
+/* After the last step that uses the scene it must leave (the scroll-linked --lead stays at 1 once passed). */
+.leadIn[data-ended] {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}

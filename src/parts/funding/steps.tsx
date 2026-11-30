@@ -153,7 +153,8 @@ export const FUNDING_STEPS: FundingStep[] = [
   },
   {
     id: "03-9",
-    variant: "light",
+    variant: "veil", // closing text: shared full-width veil, no graphic behind it
+    chart: 0,
     title: "Similar dollars do not mean similar support",
     body: [
       "As a result, although the funding totals looked promising, they concealed how unevenly research support matched disease burden. To understand the gap, we have to ask not just how much is funded—but whether that funding reflects the severity of health impact.",
