@@ -11,6 +11,8 @@ const FIRST_CHART_STEP = FUNDING_STEPS.findIndex((s) => s.chart);
 const LAST_STAGE = Math.max(...FUNDING_STEPS.map((s) => s.chart ?? 0)) as CoinStage;
 /** The tall step whose scroll distance scrubs the coin animation. */
 const SCRUB_STEP = FUNDING_STEPS.findIndex((s) => s.scrub);
+/** The step whose scene fades in while the step before it scrolls away. */
+const FADE_STEP = FUNDING_STEPS.findIndex((s) => s.fadeIn);
 
 /**
  * Scroll progress (0 → 1) through the tall "scrub" step, written to the CSS variable --p.
@@ -56,6 +58,43 @@ function useScrubProgress(target: React.RefObject<HTMLElement | null>) {
 }
 
 /**
+ * Scroll-linked fade for the scene of the `fadeIn` step: writes --lead (0 → 1) on its element.
+ * 0 while the previous step's text card is still in the lower half of the screen; it starts rising
+ * once the card has gone more than half a screen up (card centre above mid-screen) and reaches 1
+ * when the card is near the top. Same approach as useScrubProgress: no React state, one CSS variable.
+ */
+function useLeadIn(target: React.RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const host = target.current;
+    const section = document.getElementById("funding");
+    const prev = section?.querySelectorAll<HTMLElement>("[data-scrolly-step]")[FADE_STEP - 1];
+    if (!host || !prev || FADE_STEP < 1) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = prev.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const center = rect.top + rect.height / 2; // the card sits in the middle of its step
+      const t = Math.min(1, Math.max(0, (vh * 0.5 - center) / (vh * 0.35)));
+      host.style.setProperty("--lead", t.toFixed(3));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [target]);
+}
+
+/**
  * Pinned graphic for the Funding part.
  *  - Steps with `chart` 1–3 show the coin chart (it animates between stages).
  *  - `chart: 0` shows nothing, so a full-width text card has a clean backdrop.
@@ -71,6 +110,8 @@ export function FundingGraphic({ step }: { step: number }) {
 
   const chartScene = useRef<HTMLDivElement>(null);
   useScrubProgress(chartScene);
+  const ratioScene = useRef<HTMLDivElement>(null);
+  useLeadIn(ratioScene);
 
   return (
     <div className={styles.root}>
@@ -91,7 +132,12 @@ export function FundingGraphic({ step }: { step: number }) {
       >
         <DalyDiagram active={scene === "daly"} />
       </div>
-      <div className={styles.scene} data-active={scene === "ratio" || undefined} aria-hidden={scene !== "ratio"}>
+      <div
+        ref={ratioScene}
+        className={`${styles.scene} ${styles.leadIn}`}
+        data-active={scene === "ratio" || undefined}
+        aria-hidden={scene !== "ratio"}
+      >
         <RatioChart active={scene === "ratio"} />
       </div>
 

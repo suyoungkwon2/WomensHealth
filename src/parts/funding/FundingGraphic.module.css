@@ -38,3 +38,13 @@
 .sceneRight {
   left: 34%;
 }
+
+/* A scene that starts fading in (scroll-linked, via --lead) before its own step begins. Once its step
+   is active it is fully visible. No transition here, so the fade follows the scroll exactly. */
+.leadIn {
+  opacity: var(--lead, 0);
+  transition: none;
+}
+.leadIn[data-active] {
+  opacity: 1;
+}

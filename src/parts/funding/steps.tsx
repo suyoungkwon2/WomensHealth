@@ -28,6 +28,11 @@ export type FundingStep = {
   annotate?: "gap";
   /** Named graphic for this step (instead of the coin chart). */
   scene?: "daly" | "ratio";
+  /**
+   * Fade this step's scene in while the previous step's text card scrolls away: it starts when that
+   * card is half a screen up and is fully visible a little later (scroll-linked, so it rewinds too).
+   */
+  fadeIn?: boolean;
   /** Put the text card on the left so it doesn't cover a graphic on the right. */
   align?: "left";
 };
@@ -105,6 +110,7 @@ export const FUNDING_STEPS: FundingStep[] = [
   {
     id: "03-6",
     scene: "ratio", // Figma "chart 3 - ratio by condition"
+    fadeIn: true, // appears gradually as the "A different question" card scrolls up
     variant: "light",
     title: "Read the ratio",
     body: [
