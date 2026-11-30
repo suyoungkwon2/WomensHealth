@@ -259,7 +259,7 @@ export function RatioChart({ active, view = "all" }: { active: boolean; view?: R
 
       {/* chart title, then the legend like the coin chart's */}
       <text className={styles.chartTitle} x={22} y={88}>
-        Does funding match each disease’s burden?
+        Funding relative to burden
       </text>
       <text className={styles.legendTitle} x={22} y={120} data-off={off(view !== "all")}>
         2019 · Funding ratio · 74 Diseases
