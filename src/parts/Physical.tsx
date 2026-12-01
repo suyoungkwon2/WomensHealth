@@ -23,7 +23,7 @@ export function PhysicalPart() {
           <ScrollyStep key={i} className={styles.step}>
             {/* room to scroll through the animation, then one screen that holds the card */}
             <div className={styles.run} style={{ "--run": s.run } as CSSProperties}>
-              <div className={s.low ? `${styles.screen} ${styles.screenLow}` : styles.screen}>
+              <div className={[styles.screen, s.low && styles.screenLow, s.source && styles.cited, s.variant === "veil" && styles.screenCenter].filter(Boolean).join(" ")}>
                 <div className={card}>
                   <TextOverlay variant={s.variant} title={s.title}>
                     <p>{s.body}</p>

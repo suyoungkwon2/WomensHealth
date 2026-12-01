@@ -5,6 +5,8 @@
 .step.step {
   display: block;
   min-height: 0;
+  /* the steps lie over the stage: let clicks through to the DOI link in the footer */
+  pointer-events: none;
 }
 
 /* A step is `--run` screens of animation plus one screen. The card sits in that last screen,
@@ -25,11 +27,34 @@
 
 .card {
   width: min(900px, 100%);
+  pointer-events: auto;
+}
+
+.doi {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the citation in the footer wraps to several lines, so the card rests higher. */
+@media (max-width: 700px) {
+  .screen {
+    padding-bottom: 116px;
+  }
+}
+
+/* Closing text (veil): in the middle of the screen. */
+.screenCenter {
+  align-items: center;
+  padding-bottom: 0;
 }
 
 @media (min-width: 701px) {
   .screenLow {
     padding-bottom: 40px;
+  }
+  /* …but not onto a citation, which takes two lines */
+  .screenLow.cited {
+    padding-bottom: 60px;
   }
 }
 

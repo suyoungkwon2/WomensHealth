@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore, type CSSProperties }
 import { SourceNote } from "@/components";
 import { Character, CHARACTER_CHEST, CHARACTER_FEET } from "./Character";
 import { DISEASE_BURDEN_SHARE_WOMEN, IDENTIFIED, STEPS, THRESHOLD, TRIAL_SHARES, TROPONIN, TROPONIN_MAN_TREATED } from "./data";
-import { Actor, blend, CHART_TAG, ChartTag, Door, Heart, LabCard, MEN, NameTag, TAG, StickerTube, SW, WOMEN } from "./shapes";
+import { Actor, blend, CHART_TAG, ChartTag, Heart, MEN, NameTag, TAG, StickerTube, SW, WOMEN } from "./shapes";
 import { clamp01, lerp, span, stepAt, track, useTimeline } from "./timeline";
 import styles from "./physical.module.css";
 
@@ -21,7 +21,6 @@ const sans = { fontFamily: "var(--font-sans)" } as const;
 const CX = 800;
 const CHAR_SCALE = 0.38;
 const FLOOR_Y = 740;
-const CARD_Y = 60;
 
 /** Names for the scroll steps (same order as STEPS in data.ts). */
 const S = {
@@ -35,23 +34,26 @@ const S = {
   GRID_COLOR: 7, // 20 women : 80 men
   TREND: 8, //   eight periods
   RECAP: 9, //   does one number fit everyone? (the cutoff scene again, zoomed in on the 40 line)
-  ADJUST: 10, // before / after sex-specific thresholds
-  REWIND: 11, // rewind: she is caught and treated
+  ADJUST: 10, // the one cutoff splits into a threshold for men and one for women
+  RESULT: 11, // before / after sex-specific thresholds
+  CLOSING: 12, // closing text only
 } as const;
 
 const RUNS = STEPS.map((s) => s.run);
 
-// Man always on the left, woman always on the right. Treatment room = left door, exit = right door.
+// Man always on the left, woman always on the right.
 const MAN_START = 560;
 const WOMAN_START = 1040;
-const DOOR_LEFT = 170;
-const DOOR_RIGHT = 1430;
 
-// Blood tubes: small beside the characters on step 0, enlarged on steps 1–5 and 9.
-// `dx`: distance of each tube from the center; `half`: half length of the cutoff line.
+// Blood tubes: small beside the characters on step 0, enlarged on steps 1–5, 9 and 10.
+// `dx`: distance of each tube from the center; `half`: half length of the cutoff line;
+// `apart`: `dx` once the tubes make room for the sex-specific thresholds between them.
 // Phones keep the tubes larger (in drawing units) so the stickers stay readable.
-const TUBE_BIG = { wide: { scale: 2.1, dx: 168, half: 330 }, narrow: { scale: 3, dx: 240, half: 470 } };
-const LINE_LOCAL = 110 - 40 * ((110 - 54) / 60); // where 40 ng/L sits on the sticker bars (tube units)
+const TUBE_BIG = { wide: { scale: 2.1, dx: 168, half: 330, apart: 260 }, narrow: { scale: 3, dx: 240, half: 470, apart: 300 } };
+/** Distance of each sex-specific threshold label from the center. */
+const SEX_LABEL_X = 92;
+const NG = (110 - 54) / 60; // height of 1 ng/L on the sticker bars (tube units)
+const LINE_LOCAL = 110 - THRESHOLD.single * NG; // where the single cutoff sits on the sticker bars (tube units)
 // The line on wide screens, and also the middle of the participant grid: the cutoff label stays in this
 // one place while the scene changes around it.
 const LINE_Y = 450;
@@ -189,28 +191,18 @@ export function PhysicalStage() {
   const svgRef = useRef<SVGSVGElement>(null);
   const { k: unitPx, tall } = useUnitPx(svgRef, narrow ? 1140 : 1600, 900);
 
-  /** The zoomed cutoff scene fades out as the adjusted thresholds begin. */
-  const gone = [S.ADJUST, 0, 0.15, 0] as const;
+  /** The tube scene fades out as the results begin. */
+  const gone = [S.RESULT, 0, 0.15, 0] as const;
   const source = STEPS[step]?.source;
 
-  /* ---------- characters, floor, doors ---------- */
+  /* ---------- the emergency room: characters and floor (first screen only) ---------- */
   const erText = track(g, 0, [[S.ARRIVE, 0.5, 0.75, 1], [S.TUBE, 0, 0.15, 0]]);
-  const floor = track(g, 1, [[S.TUBE, 0, 0.15, 0], [S.REWIND, 0.1, 0.3, 1]]);
-  const doors = track(g, 0, [[S.REWIND, 0.1, 0.3, 1]]);
-  // Intro: they rise from below the screen. They return for the rewind scene.
-  const characters = track(g, 1, [[S.TUBE, 0, 0.15, 0], [S.REWIND, 0.15, 0.3, 1]]);
-  const man = {
-    x: track(g, MAN_START, [[S.REWIND, 0.35, 0.7, 480]]),
-    y: FLOOR_Y + 700 * (1 - at(S.ARRIVE, 0, 0.5)),
-    opacity: characters,
-  };
-  const woman = {
-    x: track(g, WOMAN_START, [[S.REWIND, 0.35, 0.7, 800]]),
-    y: FLOOR_Y + 700 * (1 - at(S.ARRIVE, 0.08, 0.58)),
-    opacity: characters,
-  };
+  const floor = track(g, 1, [[S.TUBE, 0, 0.15, 0]]);
+  // Intro: they rise from below the screen.
+  const characters = floor;
+  const man = { y: FLOOR_Y + 700 * (1 - at(S.ARRIVE, 0, 0.5)) };
+  const woman = { y: FLOOR_Y + 700 * (1 - at(S.ARRIVE, 0.08, 0.58)) };
   const chestPain = track(g, 0, [[S.ARRIVE, 0.55, 0.75, 1], [S.TUBE, 0, 0.1, 0]]);
-  const labCards = at(S.REWIND, 0.65, 0.85);
 
   /* ---------- blood tubes and the cutoff ---------- */
   const big = at(S.TUBE, 0.05, 0.4); // small beside the characters → enlarged
@@ -219,8 +211,12 @@ export function PhysicalStage() {
   // phones: the drawing is top-aligned, so the middle of the screen is further down
   const lineY = narrow ? Math.max(LINE_Y, tall * 0.45) : LINE_Y;
   const tubeTop = lineY - LINE_LOCAL * size.scale;
+  // Adjust: the tubes move apart (and the line grows with them).
+  const spread = at(S.ADJUST, 0.18, 0.45);
+  const dx = lerp(size.dx, size.apart, spread);
+  const half = lerp(size.half, Math.max(size.half, size.apart + 110), spread);
   const tube = (smallX: number, side: -1 | 1) => ({
-    x: lerp(smallX + 215, CX + side * size.dx, big),
+    x: lerp(smallX + 215, CX + side * dx, big),
     y: lerp(420, tubeTop, big),
     scale: lerp(0.55, size.scale, big),
     opacity: tubes,
@@ -236,9 +232,12 @@ export function PhysicalStage() {
   // Outcome: first his level comes down, then her tube turns gray. Both reset once the tubes are hidden.
   const manLevel = track(g, TROPONIN.man, [[S.OUTCOME, 0.15, 0.55, TROPONIN_MAN_TREATED], [S.GRID_GRAY, 0.2, 0.25, TROPONIN.man]]);
   const womanGray = track(g, 0, [[S.OUTCOME, 0.45, 0.8, 1], [S.GRID_GRAY, 0.2, 0.25, 0]]);
-  // Recap: zoom in on the line, then thicken it and turn its label black.
-  const zoomK = lerp(1, ZOOM[narrow ? "narrow" : "wide"], at(S.RECAP, 0.4, 0.85));
-  const focus = at(S.RECAP, 0.55, 0.8);
+  // Recap: zoom in on the line and turn its label black. Adjust: zoom back out, then split the cutoff.
+  const zoomOut = at(S.ADJUST, 0, 0.25);
+  const zoomK = lerp(lerp(1, ZOOM[narrow ? "narrow" : "wide"], at(S.RECAP, 0.4, 0.85)), 1, zoomOut);
+  const focus = at(S.RECAP, 0.55, 0.8) * (1 - at(S.ADJUST, 0, 0.2));
+  const split = at(S.ADJUST, 0.42, 0.7);
+  const flagged = track(g, 0, [[S.ADJUST, 0.75, 0.88, 1], gone]);
   const camera = `translate(${CX} ${lineY}) scale(${zoomK}) translate(${-CX} ${-lineY})`;
 
   /* ---------- participants ---------- */
@@ -271,27 +270,21 @@ export function PhysicalStage() {
 
         <line x1={100} x2={1500} y1={FLOOR_Y} y2={FLOOR_Y} stroke="var(--ink)" strokeWidth={SW} opacity={floor} />
 
-        {/* doors (rewind scene): treatment room has a hospital cross */}
-        <g opacity={doors}>
-          <Door x={DOOR_LEFT} floorY={FLOOR_Y} label="TREATMENT" hospital />
-          <Door x={DOOR_RIGHT} floorY={FLOOR_Y} label="EXIT" active={step < S.ADJUST} />
-        </g>
-
         {/* characters */}
-        <Actor x={woman.x} y={woman.y} scale={CHAR_SCALE} opacity={woman.opacity}>
+        <Actor x={WOMAN_START} y={woman.y} scale={CHAR_SCALE} opacity={characters}>
           <g transform={`translate(${-CHARACTER_FEET.x} ${-CHARACTER_FEET.y})`}>
             <Character who="female" />
             <ChestPain amount={chestPain} />
           </g>
         </Actor>
-        <Actor x={man.x} y={man.y} scale={CHAR_SCALE} opacity={man.opacity}>
+        <Actor x={MAN_START} y={man.y} scale={CHAR_SCALE} opacity={characters}>
           <g transform={`translate(${-CHARACTER_FEET.x} ${-CHARACTER_FEET.y})`}>
             <Character who="male" />
             <ChestPain amount={chestPain} />
           </g>
         </Actor>
 
-        {/* ---------- steps 1–5, 9: blood tubes with troponin stickers and the 40 ng/L cutoff ---------- */}
+        {/* ---------- steps 1–5, 9–10: blood tubes with troponin stickers and the 40 ng/L cutoff ---------- */}
         <g transform={camera}>
           {/* the tubes step back while the line is in focus */}
           <g opacity={1 - 0.6 * focus}>
@@ -303,8 +296,11 @@ export function PhysicalStage() {
               <StickerTube value={TROPONIN.woman} color={WOMEN} bloodTop={32.33} gray={womanGray} {...sticker} />
             </Actor>
           </g>
-          {/* the 40 ng/L cutoff across both stickers, same thickness when zoomed in (its label is drawn further down) */}
-          <line x1={CX - size.half} x2={CX + size.half} y1={lineY} y2={lineY} stroke="var(--ink)" strokeDasharray="10 6" strokeWidth={SW / zoomK} opacity={cutoff} />
+          {/* the 40 ng/L cutoff across both stickers, same thickness when zoomed in (its label is drawn further down);
+              its two halves become the sex-specific thresholds */}
+          {split <= 0 && (
+            <line x1={CX - half} x2={CX + half} y1={lineY} y2={lineY} stroke="var(--ink)" strokeDasharray="10 6" strokeWidth={SW / zoomK} opacity={cutoff} />
+          )}
           {/* what the line means: above it = heart attack, below it = not */}
           <g opacity={meaning}>
             <g transform={`translate(${CX - 92} ${lineY - 56})`} style={{ color: "#c4161c" }}>
@@ -321,15 +317,11 @@ export function PhysicalStage() {
             <Badge x={CX - size.dx} y={tubeTop - 30} text="ABOVE 40 · HIGH RISK" solid width={200} />
             <Badge x={CX + size.dx} y={tubeTop - 30} text="BELOW 40" width={200} />
           </g>
+          <g opacity={flagged}>
+            <Badge x={CX - dx} y={tubeTop - 30} text={`ABOVE ${THRESHOLD.men} · HIGH RISK`} solid width={200} />
+            <Badge x={CX + dx} y={tubeTop - 30} text={`ABOVE ${THRESHOLD.women} · HIGH RISK`} solid width={200} />
+          </g>
         </g>
-
-        {/* lab cards over the characters (rewind scene) */}
-        <Actor x={woman.x} y={CARD_Y} opacity={labCards}>
-          <LabCard value={TROPONIN.woman} badge={{ text: `FLAGGED · ABOVE ${THRESHOLD.women}`, solid: true }} />
-        </Actor>
-        <Actor x={man.x} y={CARD_Y} opacity={labCards}>
-          <LabCard value={TROPONIN.man} badge={{ text: `FLAGGED · ABOVE ${THRESHOLD.men}`, solid: true }} />
-        </Actor>
 
         {/* ---------- steps 6–8: the 100 participants ---------- */}
         {tagLayer > 0 && (
@@ -386,10 +378,19 @@ export function PhysicalStage() {
 
         {/* the cutoff label, above the tags so that they gather around it; solid when zoomed in */}
         <g transform={camera} opacity={chip}>
-          <rect x={CX - 78} y={lineY - 16} width={156} height={32} rx={16} stroke="var(--ink)" strokeWidth={SW} style={{ fill: blend("var(--paper)", "var(--ink)", focus) }} />
-          <text x={CX} y={lineY + 6} fontSize={17} fontWeight={700} textAnchor="middle" style={{ ...sans, fill: blend("var(--ink)", "var(--paper)", focus) }}>
-            {THRESHOLD.single} ng/L cutoff
-          </text>
+          {split <= 0 ? (
+            <>
+              <rect x={CX - 78} y={lineY - 16} width={156} height={32} rx={16} stroke="var(--ink)" strokeWidth={SW} style={{ fill: blend("var(--paper)", "var(--ink)", focus) }} />
+              <text x={CX} y={lineY + 6} fontSize={17} fontWeight={700} textAnchor="middle" style={{ ...sans, fill: blend("var(--ink)", "var(--paper)", focus) }}>
+                {THRESHOLD.single} ng/L cutoff
+              </text>
+            </>
+          ) : (
+            <>
+              <SexThreshold side={-1} value={THRESHOLD.men} who="men" color={MEN} v={split} lineY={lineY} half={half} scale={size.scale} />
+              <SexThreshold side={1} value={THRESHOLD.women} who="women" color={WOMEN} v={split} lineY={lineY} half={half} scale={size.scale} />
+            </>
+          )}
         </g>
 
         {/* ---------- step 8: women’s share over eight periods ---------- */}
@@ -397,12 +398,62 @@ export function PhysicalStage() {
           <TrialChart g={g} narrow={narrow} />
         </Actor>
 
-        {/* ---------- step 10: before / after sex-specific thresholds ---------- */}
-        <Actor opacity={track(g, 0, [[S.ADJUST, 0.15, 0.3, 1], [S.REWIND, 0, 0.15, 0]])}>
-          <BeforeAfterChart before={at(S.ADJUST, 0.3, 0.55)} after={at(S.ADJUST, 0.55, 0.85)} />
+        {/* ---------- step 11: before / after sex-specific thresholds ---------- */}
+        <Actor y={gridDrop} opacity={track(g, 0, [[S.RESULT, 0.12, 0.28, 1], [S.CLOSING, 0, 0.3, 0]])}>
+          <BeforeAfterChart zoom={at(S.RESULT, 0.3, 0.55)} grow={at(S.RESULT, 0.52, 0.76)} percent={at(S.RESULT, 0.74, 0.86)} narrow={narrow} />
         </Actor>
       </svg>
-      {source && <SourceNote>{source}</SourceNote>}
+      {source && (
+        <SourceNote>
+          {source.authors} “{source.title}.” <em>{source.journal}</em>, {source.issue},{" "}
+          <a className={styles.doi} href={`https://doi.org/${source.doi}`} target="_blank" rel="noopener noreferrer">
+            https://doi.org/{source.doi}
+          </a>
+          .
+        </SourceNote>
+      )}
+    </>
+  );
+}
+
+/**
+ * One sex-specific threshold leaving the single cutoff (`v` 0 → 1): its half of the line slides down the
+ * sticker scale to `value`, over the tube, and its label counts down beside the center.
+ */
+function SexThreshold({
+  side,
+  value,
+  who,
+  color,
+  v,
+  lineY,
+  half,
+  scale,
+}: {
+  /** -1 = left (men), 1 = right (women). */
+  side: -1 | 1;
+  value: number;
+  who: string;
+  color: string;
+  v: number;
+  lineY: number;
+  /** Outer end of the line, as a distance from the center. */
+  half: number;
+  /** Tube scale. */
+  scale: number;
+}) {
+  const now = lerp(THRESHOLD.single, value, v);
+  const y = lineY + (THRESHOLD.single - now) * NG * scale;
+  const x = CX + side * SEX_LABEL_X * Math.min(1, v * 2);
+  return (
+    <>
+      <line x1={x} x2={CX + side * half} y1={y} y2={y} stroke={blend("var(--ink)", color, v)} strokeWidth={SW} strokeDasharray="10 6" />
+      <g transform={`translate(${x} ${y})`}>
+        <rect x={-82} y={-16} width={164} height={32} rx={16} stroke="var(--ink)" strokeWidth={SW} style={{ fill: blend("var(--paper)", color, v) }} />
+        <text y={6} fontSize={17} fontWeight={700} textAnchor="middle" style={{ ...sans, fill: v < 0.5 ? "var(--ink)" : "var(--paper)" }}>
+          {Math.round(now)} ng/L {v < 0.5 ? "cutoff" : `· ${who}`}
+        </text>
+      </g>
     </>
   );
 }
@@ -521,55 +572,91 @@ function TrialChart({ g, narrow }: { g: number; narrow: boolean }) {
   );
 }
 
-const BA = { base: 470, k: 0.09, w: 100 };
+/** `k`: units per heart attack. The chart sits in the middle of the stage, above the text card. */
+const BA = { base: 560, k: 0.09, w: 100, gap: 12 };
+/**
+ * Close-up on the bar tops: the point `focus` of the chart moves to height `y` and is enlarged `k` times,
+ * the two pairs move `closer` to the center, and the bars fade out downward from height `fade`.
+ */
+const BA_ZOOM = { focus: 345, closer: 70, wide: { k: 2.1, y: 430, fade: 650 }, narrow: { k: 1.8, y: 450, fade: 690 } };
 
-/** `before` and `after`: how far those bars have grown (0 → 1). */
-function BeforeAfterChart({ before, after }: { before: number; after: number }) {
+/**
+ * Type 1 heart attacks identified, before and after. Both bars of a pair start at the “Before” value.
+ * The camera closes in on their tops (`zoom` 0 → 1), the “After” bar rises (`grow`) with the added part
+ * standing out, and the increase in percent appears (`percent`). The bars are drawn from zero;
+ * the close-up only fades their lower part out of view.
+ */
+function BeforeAfterChart({ zoom, grow, percent, narrow }: { zoom: number; grow: number; percent: number; narrow: boolean }) {
   const fmt = (n: number) => n.toLocaleString("en-US");
+  const to = BA_ZOOM[narrow ? "narrow" : "wide"];
+  const k = lerp(1, to.k, zoom);
+  const y = lerp(BA_ZOOM.focus, to.y, zoom);
+  const line = SW / k; // outlines keep their thickness in the close-up
+  const closer = BA_ZOOM.closer * zoom;
   const groups = [
-    { name: "MEN", cx: 560, color: MEN, light: "var(--men-300)", d: IDENTIFIED.men, chip: "+114 (+4%)", range: `${THRESHOLD.single} → ${THRESHOLD.men} ng/L` },
-    { name: "WOMEN", cx: 1040, color: WOMEN, light: "var(--women-300)", d: IDENTIFIED.women, chip: "+401 (+25%)", range: `${THRESHOLD.single} → ${THRESHOLD.women} ng/L` },
+    { name: "MEN", cx: 560 + closer, color: MEN, mid: "var(--men-300)", light: "var(--men-100)", d: IDENTIFIED.men },
+    { name: "WOMEN", cx: 1040 - closer, color: WOMEN, mid: "var(--women-300)", light: "var(--women-100)", d: IDENTIFIED.women },
   ];
+  // both group labels sit at the same height, above the taller (men’s) bars
+  const pctY = BA.base - IDENTIFIED.men.after * BA.k - 40;
   return (
     <g>
-      <text x={CX} y={100} fontSize={22} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
+      <text x={CX} y={lerp(150, 80, zoom)} fontSize={22} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
         Type 1 heart attacks identified
       </text>
-      <line x1={380} x2={1220} y1={BA.base} y2={BA.base} stroke="var(--ink)" strokeWidth={SW} />
-      {groups.map((g) => {
-        const bars = [
-          { x: g.cx - BA.w - 6, v: g.d.before, fill: g.light, label: "Before" },
-          { x: g.cx + 6, v: g.d.after, fill: g.color, label: "After" },
-        ];
-        return (
-          <g key={g.name}>
-            {bars.map((b, i) => {
-              const grown = i === 0 ? before : after;
-              const h = b.v * BA.k * grown;
-              return (
-                <g key={b.label}>
-                  <rect x={b.x} y={BA.base - h} width={BA.w} height={h} fill={b.fill} stroke="var(--ink)" strokeWidth={SW} opacity={grown > 0 ? 1 : 0} />
-                  <text x={b.x + BA.w / 2} y={BA.base - h - 10} fontSize={17} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans} opacity={grown}>
-                    {fmt(b.v)}
-                  </text>
-                  <text x={b.x + BA.w / 2} y={BA.base + 22} fontSize={14} textAnchor="middle" fill="var(--text-soft)" style={sans}>
-                    {b.label}
-                  </text>
-                </g>
-              );
-            })}
-            <text x={g.cx + 6 + BA.w / 2} y={BA.base - g.d.after * BA.k - 42} fontSize={21} fontWeight={700} textAnchor="middle" fill={g.color} style={sans} opacity={after}>
-              {g.chip}
-            </text>
-            <text x={g.cx} y={BA.base + 52} fontSize={18} fontWeight={700} letterSpacing={2} textAnchor="middle" fill="var(--ink)" style={sans}>
-              {g.name}
-            </text>
-            <text x={g.cx} y={BA.base + 76} fontSize={15} textAnchor="middle" fill="var(--text-soft)" style={sans}>
-              threshold {g.range}
-            </text>
-          </g>
-        );
-      })}
+      <g transform={`translate(${CX} ${y}) scale(${k}) translate(${-CX} ${-BA_ZOOM.focus})`}>
+        <line x1={380} x2={1220} y1={BA.base} y2={BA.base} stroke="var(--ink)" strokeWidth={line} />
+        {groups.map((g) => {
+          const beforeX = g.cx - BA.w - BA.gap / 2;
+          const afterX = g.cx + BA.gap / 2;
+          const after = lerp(g.d.before, g.d.after, grow);
+          const beforeTop = BA.base - g.d.before * BA.k;
+          const afterTop = BA.base - after * BA.k;
+          const bar = (x: number, top: number, bottom: number, fill: string) => <rect x={x} y={top} width={BA.w} height={bottom - top} style={{ fill }} />;
+          // one outline per bar: lines drawn on top of each other look thicker
+          const outline = (x: number, top: number) => <rect x={x} y={top} width={BA.w} height={BA.base - top} fill="none" stroke="var(--ink)" strokeWidth={line} />;
+          const labels = (x: number, v: number, top: number, name: string, color: string) => (
+            <>
+              <text x={x + BA.w / 2} y={top - 8} fontSize={17} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
+                {fmt(Math.round(v))}
+              </text>
+              <text x={x + BA.w / 2} y={beforeTop + 22} fontSize={14} textAnchor="middle" style={{ ...sans, fill: color }}>
+                {name}
+              </text>
+            </>
+          );
+          return (
+            <g key={g.name}>
+              {bar(beforeX, beforeTop, BA.base, g.light)}
+              {outline(beforeX, beforeTop)}
+              {/* up to the old value the “After” bar steps back, so that the added part stands out */}
+              {bar(afterX, beforeTop, BA.base, blend(g.color, g.mid, grow))}
+              {grow > 0 && bar(afterX, afterTop, beforeTop, g.color)}
+              {outline(afterX, afterTop)}
+              {/* the old value, carried over to the “After” bar */}
+              <line x1={beforeX + BA.w} x2={afterX + BA.w} y1={beforeTop} y2={beforeTop} stroke="var(--ink)" strokeWidth={line} strokeDasharray={`${8 / k} ${5 / k}`} opacity={grow} />
+              {labels(beforeX, g.d.before, beforeTop, "Before", "var(--ink)")}
+              {labels(afterX, after, afterTop, "After", "var(--paper)")}
+              <g opacity={percent}>
+                <text x={g.cx} y={pctY} fontSize={34} fontWeight={700} textAnchor="middle" fill={g.color} style={sans}>
+                  +{Math.round((g.d.after / g.d.before - 1) * 100)}%
+                </text>
+              </g>
+              <text x={g.cx} y={pctY - 36} fontSize={15} fontWeight={700} letterSpacing={2} textAnchor="middle" fill="var(--ink)" style={sans}>
+                {g.name}
+              </text>
+            </g>
+          );
+        })}
+      </g>
+      <linearGradient id="bar-fade" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stopColor="var(--paper)" stopOpacity="0" />
+        <stop offset="1" stopColor="var(--paper)" />
+      </linearGradient>
+      <g opacity={zoom}>
+        <rect x={0} y={to.fade} width={1600} height={120} fill="url(#bar-fade)" />
+        <rect x={0} y={to.fade + 119} width={1600} height={1200} fill="var(--paper)" />
+      </g>
     </g>
   );
 }
