@@ -21,15 +21,12 @@ export function Actor({
   y = 0,
   scale = 1,
   opacity = 1,
-  grayscale = 0,
   children,
 }: {
   x?: number;
   y?: number;
   scale?: number;
   opacity?: number;
-  /** 0 = full color, 1 = gray. */
-  grayscale?: number;
   children: ReactNode;
 }) {
   return (
@@ -37,7 +34,6 @@ export function Actor({
       transform={`translate(${x} ${y}) scale(${scale})`}
       opacity={opacity}
       display={opacity < 0.001 ? "none" : undefined}
-      style={grayscale > 0.001 ? { filter: `grayscale(${grayscale})` } : undefined}
     >
       {children}
     </g>
@@ -139,8 +135,8 @@ export function StickerTube({
   content,
   grow,
   strokePx,
-  hideValue = false,
   bloodTop = 30.33,
+  gray = 0,
 }: {
   value: number;
   color: string;
@@ -148,50 +144,50 @@ export function StickerTube({
   grow: number;
   /** Outline width in screen pixels. The tube is scaled, so it uses non-scaling strokes to keep the stage-wide outline width. */
   strokePx: number;
-  /** Hide the number and unit (a generic, non-patient level). */
-  hideValue?: boolean;
   /** Fill level of the blood (local y of its surface). */
   bloodTop?: number;
+  /** 0 = full color, 1 = the whole tube turned gray. */
+  gray?: number;
 }) {
   const ns = { vectorEffect: "non-scaling-stroke", strokeWidth: strokePx } as const;
   const h = value * BAR_K * grow;
+  // color mixing instead of a CSS filter, which Safari ignores on SVG groups
+  const tint = (c: string) => blend(c, "var(--gray-400)", gray);
+  const ink = tint("var(--ink)");
+  const soft = tint("var(--text-soft)");
   return (
     <g>
-      <rect x={-22} y={0} width={44} height={14} rx={3} fill="var(--gray-600)" />
+      <rect x={-22} y={0} width={44} height={14} rx={3} style={{ fill: tint("var(--gray-600)") }} />
       <path d={TUBE_BODY} fill="#fff" />
-      <path d={tubeBlood(bloodTop)} fill="#c4161c" />
-      <path d={TUBE_BODY} fill="none" stroke="var(--ink)" {...ns} />
-      <rect x={-21} y={34} width={42} height={84} rx={2.5} fill="#fff" stroke="var(--ink)" {...ns} />
+      <path d={tubeBlood(bloodTop)} style={{ fill: tint("#c4161c") }} />
+      <path d={TUBE_BODY} fill="none" stroke={ink} {...ns} />
+      <rect x={-21} y={34} width={42} height={84} rx={2.5} fill="#fff" stroke={ink} {...ns} />
       <g opacity={content}>
         <g>
-          <g transform="translate(-14 46)" style={{ color: "var(--ink)" }}>
+          <g transform="translate(-14 46)" style={{ color: ink }}>
             <Heart size={7} />
           </g>
-          <text x={-9} y={48.2} fontSize={5} letterSpacing={0.5} fill="var(--text-soft)" style={sans}>
+          <text x={-9} y={48.2} fontSize={5} letterSpacing={0.5} style={{ ...sans, fill: soft }}>
             TROPONIN
           </text>
           {[0, 20, 40, 60].map((t) => (
-            <line key={t} x1={-3} x2={-0.5} y1={BAR.bottom - t * BAR_K} y2={BAR.bottom - t * BAR_K} stroke="var(--text-soft)" strokeWidth={0.5} />
+            <line key={t} x1={-3} x2={-0.5} y1={BAR.bottom - t * BAR_K} y2={BAR.bottom - t * BAR_K} stroke={soft} strokeWidth={0.5} />
           ))}
-          {!hideValue && (
-            <>
-              <text x={1.5} y={89} fontSize={13} fontWeight={700} fill="var(--ink)" style={sans}>
-                {value}
-              </text>
-              <text x={2} y={98} fontSize={5.5} fill="var(--text-soft)" style={sans}>
-                ng/L
-              </text>
-            </>
-          )}
+          <text x={1.5} y={89} fontSize={13} fontWeight={700} style={{ ...sans, fill: ink }}>
+            {Math.round(value)}
+          </text>
+          <text x={2} y={98} fontSize={5.5} style={{ ...sans, fill: soft }}>
+            ng/L
+          </text>
         </g>
-        <rect x={-15} y={BAR.top} width={12} height={BAR.bottom - BAR.top} fill="var(--gray-100)" stroke="var(--ink)" {...ns} />
+        <rect x={-15} y={BAR.top} width={12} height={BAR.bottom - BAR.top} fill="var(--gray-100)" stroke={ink} {...ns} />
         <rect
           x={-15}
           y={BAR.bottom - h}
           width={12}
           height={h}
-          fill={color}
-          stroke="var(--ink)"
+          style={{ fill: tint(color) }}
+          stroke={ink}
           {...ns}
           opacity={grow > 0 ? 1 : 0}
         />

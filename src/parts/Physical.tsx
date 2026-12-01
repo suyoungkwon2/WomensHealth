@@ -18,12 +18,12 @@ export function PhysicalPart() {
         <PhysicalStage />
       </ScrollyStage>
       {STEPS.map((s, i) => {
-        const card = i === 0 ? `${styles.card} ${styles.introCard}` : s.layout === "left" ? styles.cardLeft : s.layout === "leftNarrow" ? styles.cardLeftNarrow : styles.card;
+        const card = i === 0 ? `${styles.card} ${styles.introCard}` : styles.card;
         return (
           <ScrollyStep key={i} className={styles.step}>
             {/* room to scroll through the animation, then one screen that holds the card */}
             <div className={styles.run} style={{ "--run": s.run } as CSSProperties}>
-              <div className={s.layout ? `${styles.screen} ${styles.screenLeft}` : styles.screen}>
+              <div className={s.low ? `${styles.screen} ${styles.screenLow}` : styles.screen}>
                 <div className={card}>
                   <TextOverlay variant={s.variant} title={s.title}>
                     <p>{s.body}</p>

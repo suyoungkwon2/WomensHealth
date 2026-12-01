@@ -2,6 +2,8 @@
 
 // Illustrative lab values (ng/L) — the story is a composite case, not a real patient.
 export const TROPONIN = { man: 45, woman: 25 };
+/** The man’s level after treatment (illustrative). */
+export const TROPONIN_MAN_TREATED = 32;
 export const THRESHOLD = { single: 40, men: 34, women: 16 };
 
 // Women’s share of participants in the average cardiovascular trial
@@ -30,12 +32,13 @@ export const STEPS: {
   body: string;
   variant: "dark" | "light";
   source?: string;
-  layout?: "left" | "leftNarrow";
   /**
    * Scroll distance (in screens) over which this step's animation plays. The text card arrives at its
    * reading position when the animation is complete. 0 = the graphic does not change. Bigger = slower.
    */
   run: number;
+  /** Wide screens: the card rests a little lower, to stay clear of the graphic above it. */
+  low?: boolean;
 }[] = [
   {
     variant: "dark",
@@ -58,26 +61,21 @@ export const STEPS: {
     variant: "dark",
     run: 1,
     body: "The man gets emergency treatment. The woman is sent home.",
+    source: "Illustrative numbers: man 45 ng/L, woman 25 ng/L.",
   },
   {
     variant: "dark",
     run: 0.9,
     body: "Then, the man recovers. The woman does not.",
-    source: "Illustration of a population-level outcome gap, not a single literal case.",
+    source: "Illustrative numbers: man 45 → 32 ng/L, woman 25 ng/L. A population-level outcome gap, not a single literal case.",
   },
   {
     variant: "light",
     run: 0,
+    low: true,
     title: "Why did this happen?",
     body: "Same symptoms. Same test. Different outcome. So what went wrong? Let’s investigate.",
-  },
-  {
-    variant: "light",
-    run: 1.4,
-    title: "What is troponin? And one threshold for everyone",
-    layout: "left", // text on the left, graphic on the right
-    body: "Troponin is a protein inside the heart muscle. When the heart is damaged, it leaks into the blood. As the amount of troponin in the blood increases, so does the likelihood of a heart attack. To decide when treatment is needed, doctors look to an established threshold. At this hospital, it was the same amount for everyone: 40 nanograms per liter.",
-    source: "Single diagnostic threshold of 40 ng/L for both sexes. Lee et al., JACC, 2019.",
+    source: "Illustrative numbers: man 32 ng/L, woman 25 ng/L.",
   },
   {
     variant: "light",
@@ -88,7 +86,7 @@ export const STEPS: {
   },
   {
     variant: "light",
-    run: 0.5,
+    run: 1.3,
     title: "Look closer",
     body: "But look closer. In the average trial, only about 1 in 5 participants was a woman. That is almost four men for every woman.",
     source: "Women made up 20.3% of participants in the average trial, 1986–1990. Sheikh et al., 2024, Table 1.",
@@ -109,7 +107,7 @@ export const STEPS: {
   },
   {
     variant: "light",
-    run: 2,
+    run: 1,
     title: "What if we adjust by sex?",
     body: "However, when researchers established and tested sex-specific thresholds, setting thresholds at 16 for women and 34 for men, 25 percent more women and 4 percent more men were identified as at risk of experiencing a heart attack.",
     source: "Type 1 heart attacks identified. Lee et al., JACC, 2019, Figure 1.",
