@@ -138,6 +138,80 @@ function Arm({
   );
 }
 
+/**
+ * A raised arm with an elbow: upper arm + forearm, each a capsule, joined by round caps so the elbow
+ * is soft. Nothing is a single rigid pole:
+ *   - the upper arm lifts first, about the shoulder (dU degrees in total),
+ *   - the forearm folds up at the elbow a little later (dF more degrees),
+ *   - the hand follows the forearm on a natural arc, and the wrist trails the forearm a little and
+ *     then straightens, so the sign ends upright and facing the viewer.
+ * Angles are "clockwise from straight down", like `dir()`. The progress maths lives in the .jt* CSS.
+ */
+function JointedArm({
+  sx,
+  sy,
+  a1,
+  a2,
+  lenU,
+  lenF,
+  dU,
+  dF,
+  sign,
+  skin = "var(--paper)",
+  timing,
+}: {
+  sx: number;
+  sy: number;
+  a1: number;
+  a2: number;
+  lenU: number;
+  lenF: number;
+  dU: number;
+  dF: number;
+  sign: Sign;
+  skin?: string;
+  timing: { s: number; d: number };
+}) {
+  const [ux, uy] = dir(a1);
+  const [fx, fy] = dir(a2);
+  const ex = sx + ux * lenU;
+  const ey = sy + uy * lenU;
+  const wx = ex + fx * lenF;
+  const wy = ey + fy * lenF;
+  const limb = (x1: number, y1: number, x2: number, y2: number, stroke: string, w: number) => (
+    <line x1={x1} y1={y1} x2={x2} y2={y2} stroke={stroke} strokeWidth={w} strokeLinecap="round" />
+  );
+  return (
+    <g
+      className={styles.jt}
+      style={vars({
+        "--s": timing.s,
+        "--d": timing.d,
+        "--dU": `${dU}deg`,
+        "--dF": `${dF}deg`,
+        "--sx": `${sx}px`,
+        "--sy": `${sy}px`,
+        "--ex": `${ex}px`,
+        "--ey": `${ey}px`,
+        "--wx": `${wx}px`,
+        "--wy": `${wy}px`,
+      })}
+    >
+      <g className={styles.jtUpper}>
+        {limb(sx, sy, ex, ey, "var(--ink)", 12 + 2 * OUT)}
+        <g className={styles.jtFore}>
+          {limb(ex, ey, wx, wy, "var(--ink)", 12 + 2 * OUT)}
+          {limb(ex, ey, wx, wy, skin, 12)}
+          <g className={styles.jtWrist}>
+            <Paddle x={wx} y={wy} sign={sign} skin={skin} />
+          </g>
+        </g>
+        {limb(sx, sy, ex, ey, skin, 12)}
+      </g>
+    </g>
+  );
+}
+
 /** Speech bubble (shared component), drawn with this scene's outline weight. */
 function Bubble(props: { x: number; y: number; w: number; h: number; tx: number; tipY: number; text: string; timing: { s: number; d: number } }) {
   return <SpeechBubble {...props} strokeWidth={OUT} />;
@@ -285,7 +359,18 @@ function DoctorFigure() {
       <DoctorTextures />
       <g transform={`translate(0 ${-LIFT})`}>
         <DoctorBody />
-        <Arm sx={849.5} sy={385.5} rest={25} sign="yes" raise={110} timing={T.doctorArm} />
+        <JointedArm
+          sx={849.5}
+          sy={385.5}
+          a1={15}
+          a2={25}
+          lenU={46}
+          lenF={44}
+          dU={95}
+          dF={55}
+          sign="yes"
+          timing={T.doctorArm}
+        />
         <Arm sx={1010.5} sy={385.5} rest={-25} sign="no" />
         <NameTag cx={930} y={538} w={262} text={CASE.interview.label} />
         <Bubble x={810} y={118} w={240} h={60} tx={930} tipY={226} text={CASE.interview.bubble} timing={T.doctorBubble} />

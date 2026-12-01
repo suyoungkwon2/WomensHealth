@@ -16,6 +16,7 @@ import styles from "./mental.module.css";
 
 type Kind = "w" | "m";
 type Mode = "missed" | "detected" | "legend-missed" | "legend-detected";
+type Badge = "yes" | "no";
 const vars = (o: Record<string, string | number>) => o as CSSProperties;
 
 /**
@@ -46,49 +47,50 @@ function Defs() {
 }
 
 /**
- * The questionnaire paper behind a person. For a detected person the three lines turn into a green
- * round badge with a check. The badge sits in the strip of paper above and beside the head, so the
- * head never covers it (and the opaque head mask drawn after it keeps it from showing through).
+ * The questionnaire paper behind a person. When the result is revealed its three lines turn into a
+ * round badge: green with a check = detected by the screening, red with a cross = missed by it.
+ * The badge sits in the strip of paper above and beside the head, so the head never covers it (and
+ * the opaque head mask drawn after it keeps it from showing through).
  */
-function Paper({ detected }: { detected: boolean }) {
+function Paper({ badge }: { badge: Badge }) {
   return (
     <g>
       <rect x="37.6" y="0.75" width="28.5" height="38.5" rx="1.25" fill="var(--paper)" stroke="var(--mh-edge)" strokeWidth="1.5" />
-      <g className={detected ? styles.paperLines : undefined}>
+      <g className={styles.paperLines}>
         <rect x="44.85" y="9" width="18" height="1.5" fill="var(--mh-edge)" />
         <rect x="44.85" y="16" width="18" height="1.5" fill="var(--mh-edge)" />
         <rect x="44.85" y="23" width="12" height="1.5" fill="var(--mh-edge)" />
       </g>
-      {detected && (
-        <g className={styles.badge}>
-          <circle cx="56" cy="11" r="6" fill="var(--mh-yes)" />
-          <path
-            d="M53 11.2L55.2 13.4L59.2 8.8"
-            fill="none"
-            stroke="var(--paper)"
-            strokeWidth="1.7"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </g>
-      )}
+      <g className={styles.badge}>
+        <circle cx="56" cy="11" r="6" fill={badge === "yes" ? "var(--mh-yes)" : "var(--mh-no)"} />
+        <path
+          d={badge === "yes" ? "M53 11.2L55.2 13.4L59.2 8.8" : "M53.5 8.5L58.5 13.5M58.5 8.5L53.5 13.5"}
+          fill="none"
+          stroke="var(--paper)"
+          strokeWidth="1.7"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </g>
     </g>
   );
 }
 
 /**
  * One avatar. Layer order matters: paper (+ badge) → opaque head mask → head (→ tear).
- *   missed   : vivid, tears, paper with its lines (never changes)
- *   detected : starts like "missed", then fades, loses the tears, and the paper's lines become a badge
+ *   missed   : stays vivid with tears; its paper lines become a red cross badge
+ *   detected : fades and loses the tears; its paper lines become a green check badge
  * `row` makes the rows start a hair apart so the change reads as one soft wave, not a stagger.
  */
 function Avatar({ kind, x, y, row = 0, mode }: { kind: Kind; x: number; y: number; row?: number; mode: Mode }) {
   const detected = mode === "detected" || mode === "legend-detected";
   const h = HEAD[kind];
-  const cls = mode === "detected" ? styles.av : mode === "legend-detected" ? styles.avFaded : styles.avMissed;
+  const cls =
+    mode === "detected" ? styles.av : mode === "missed" ? styles.avMissed : mode === "legend-detected" ? styles.avFaded : styles.avMissedStatic;
+  const animated = mode === "detected" || mode === "missed";
   return (
-    <g transform={`translate(${x} ${y})`} className={cls} style={mode === "detected" ? vars({ "--row": row }) : undefined}>
-      <Paper detected={detected} />
+    <g transform={`translate(${x} ${y})`} className={cls} style={animated ? vars({ "--row": row }) : undefined}>
+      <Paper badge={detected ? "yes" : "no"} />
       <use href={`#mh-${kind}-mask`} className={styles.mask} />
       <g transform={`translate(${h.x} ${h.y})`}>
         <use href={`#mh-${kind}-head`} className={styles.head} />

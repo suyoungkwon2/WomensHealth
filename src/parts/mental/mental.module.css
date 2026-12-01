@@ -198,6 +198,34 @@
   transform: rotate(calc(var(--e) * var(--deg) * -1));
 }
 
+/* Jointed arm (the clinician's green check). --t = raw progress; the upper arm leads (e1, first 65%),
+   the forearm follows (e2, from 25%). Rotations are nested: the forearm turns about the elbow inside the
+   upper arm's turn, so the hand travels on an arc. The wrist trails the forearm by 30% and straightens. */
+.jt {
+  --t: clamp(0, calc((var(--p) - var(--s)) / var(--d)), 1);
+  --q1: clamp(0, calc(var(--t) / 0.65), 1);
+  --q2: clamp(0, calc((var(--t) - 0.25) / 0.75), 1);
+  --e1: calc(var(--q1) * var(--q1) * (3 - 2 * var(--q1)));
+  --e2: calc(var(--q2) * var(--q2) * (3 - 2 * var(--q2)));
+  --u: calc(var(--e1) * var(--dU));
+  --f: calc(var(--e2) * var(--dF));
+}
+.jtUpper {
+  transform-box: view-box;
+  transform-origin: var(--sx) var(--sy);
+  transform: rotate(var(--u));
+}
+.jtFore {
+  transform-box: view-box;
+  transform-origin: var(--ex) var(--ey);
+  transform: rotate(var(--f));
+}
+.jtWrist {
+  transform-box: view-box;
+  transform-origin: var(--wx) var(--wy);
+  transform: rotate(calc(-1 * (var(--u) + var(--f)) + 0.3 * (var(--u) + var(--f)) * (1 - var(--e2))));
+}
+
 .svgBubble,
 .svgTag {
   font-family: var(--font-sans);
@@ -258,22 +286,25 @@
    Right: the faces. Rows are in proportion (2fr : 5fr) so faces are the same size. Text keeps its
    true size from the shared t-* levels. The source bar is the shared SourceNote, so 64px stay free. */
 .chart {
-  --left: clamp(220px, 19vw, 270px); /* at least as wide as the legend */
+  --left: clamp(220px, 16vw, 240px); /* just wide enough for the legend, so the visible margins stay even */
   --gap: clamp(24px, 3.5vw, 56px);
   --row-gap: clamp(10px, 2.2dvh, 26px);
-  /* Height left for the 7 face rows, and the width those faces need at that height (823 / (7 x 76)). */
-  --rows-h: calc(100dvh - var(--header-h) - 24px - 64px - var(--row-gap));
+  /* Faces + labels block is drawn at --k of the available space (more air all round). Text keeps its size.
+     --rows0 = height available for the 7 face rows; those faces need 823 / (7 x 76) = 1.547 x that width. */
+  --k: 0.888;
+  --rows0: calc(100dvh - var(--header-h) - 24px - 64px - var(--row-gap));
+  --rows-h: calc(var(--rows0) * var(--k));
   position: absolute;
   inset: 0;
   display: grid;
   /* The right column is only as wide as the faces need, and the group is centered, so the margins
      left and right of "labels + faces" are equal. */
-  grid-template-columns: var(--left) minmax(0, min(calc(100% - var(--left) - var(--gap)), calc(var(--rows-h) * 1.547)));
+  grid-template-columns: var(--left) minmax(0, calc(min(calc(100% - var(--left) - var(--gap)), calc(var(--rows0) * 1.547)) * var(--k)));
   justify-content: center;
   grid-template-rows: minmax(0, 2fr) minmax(0, 5fr);
   column-gap: var(--gap);
   row-gap: var(--row-gap);
-  padding: 24px var(--gutter) 64px;
+  padding: calc(24px + var(--rows0) * (1 - var(--k)) / 2) var(--gutter) calc(64px + var(--rows0) * (1 - var(--k)) / 2);
   color: var(--text-soft);
 }
 /* Label block: centered horizontally and vertically on the height of its own faces. */
@@ -351,12 +382,20 @@
    changes in the same short scroll window; --row only offsets each row by a hair. */
 .av {
   --r: clamp(0, calc(var(--g) * 1.12 - var(--row) * 0.03), 1);
+  --b: var(--r);
 }
+/* Missed people stay vivid (--r = 0) but their paper still turns into a badge, at the same moment. */
 .avMissed {
   --r: 0;
+  --b: clamp(0, calc(var(--g) * 1.12 - var(--row) * 0.03), 1);
+}
+.avMissedStatic {
+  --r: 0;
+  --b: 1;
 }
 .avFaded {
   --r: 1;
+  --b: 1;
 }
 .mask {
   fill: var(--mh-bg); /* opaque, so paper and badge never show through the head, ears or hair */
@@ -368,11 +407,11 @@
   opacity: clamp(0, calc(1 - 2 * var(--r)), 1);
 }
 .paperLines {
-  opacity: clamp(0, calc(1 - 2 * var(--r)), 1);
+  opacity: clamp(0, calc(1 - 2 * var(--b)), 1);
 }
 /* The badge is not faded with the face: it only fades in, to full color. */
 .badge {
-  opacity: clamp(0, calc(2 * var(--r) - 0.5), 1);
+  opacity: clamp(0, calc(2 * var(--b) - 0.5), 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
