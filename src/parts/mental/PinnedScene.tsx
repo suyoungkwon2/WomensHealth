@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useRef, type CSSProperties, type ReactNode } from "react";
 import { ScrollyStage, ScrollyStep, TextOverlay } from "@/components";
 import { useScrollProgress } from "./useScrollProgress";
 import styles from "./mental.module.css";
@@ -40,6 +40,7 @@ export type SceneCard = { title: string; text: ReactNode };
 
 export function PinnedScene({
   cards,
+  cardGapDvh = 0,
   runwayDvh,
   className,
   style,
@@ -47,6 +48,8 @@ export function PinnedScene({
 }: {
   /** Floating text cards, in reading order. Each one is a full-height step that scrolls over the stage. */
   cards: SceneCard[];
+  /** Extra empty scroll (in dvh) between two cards, so the stage can be looked at on its own. */
+  cardGapDvh?: number;
   runwayDvh: number;
   className?: string;
   style?: CSSProperties;
@@ -66,12 +69,15 @@ export function PinnedScene({
 
       <div className={styles.caseFlow}>
         <div className={styles.caseLead} aria-hidden />
-        {cards.map((c) => (
-          <ScrollyStep key={c.title}>
-            <TextOverlay variant="light" title={c.title}>
-              {c.text}
-            </TextOverlay>
-          </ScrollyStep>
+        {cards.map((c, i) => (
+          <Fragment key={c.title}>
+            {i > 0 && cardGapDvh > 0 && <div style={{ height: `${cardGapDvh}dvh` }} aria-hidden />}
+            <ScrollyStep>
+              <TextOverlay variant="light" title={c.title}>
+                {c.text}
+              </TextOverlay>
+            </ScrollyStep>
+          </Fragment>
         ))}
         <div style={{ height: `${runwayDvh}dvh` }} aria-hidden />
       </div>

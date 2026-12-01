@@ -1,38 +1,30 @@
 "use client";
 
-import type { CSSProperties } from "react";
-import { FitBoard } from "./FitBoard";
-import { PinnedScene, sceneTimeline } from "./PinnedScene";
+import { useRef, type CSSProperties } from "react";
+import { TextOverlay } from "@/components";
 import { SpeechBubble } from "./SpeechBubble";
 import { CASE, INTERVIEW } from "./copy";
-import { WOMAN_HEAD, WOMAN_TEAR } from "./avatarAssets";
-import { thinStrokes } from "./thinStrokes";
+import { useScrollProgress } from "./useScrollProgress";
 import styles from "./mental.module.css";
 
 const vars = (o: Record<string, string | number>) => o as CSSProperties;
 
 /**
- * One woman, judged twice. The same two signs on both sides:
- *   ✓ (green) = PTSD identified      ✕ (red) = PTSD not identified
- * The questionnaire raises ✕, the clinician raises ✓. A text key repeats the meaning,
- * so color is never the only carrier.
- *
- * Scene timing, in px of scrolling while the stage is pinned (text card has left by ~1230):
+ * "Same person, two assessments" as a text-first block: a small illustration on each side of the
+ * text. The questionnaire (left) raises a red X, the clinician (right) raises a green check.
+ * The block is pinned in the middle of the screen for ~200dvh of scrolling; `--p` (0 → 1) runs over it:
+ *   0 – .17    hold: text and figures are in view, signs low
+ *   .17 – .52  the red X goes up, then the green check
+ *   .43 – .60  the result bubbles appear
+ *   .60 – 1    hold on the final state so the results can be read
+ * then the track ends and the block leaves.
  */
-const TOTAL = 3900;
-const tl = sceneTimeline(0, TOTAL);
-const px = (n: number) => Number((n / TOTAL).toFixed(4));
 const T = {
-  people: { s: px(450), d: px(450) },
-  key: { s: px(700), d: px(300) },
-  paperArm: { s: px(1250), d: px(450) },
-  paperBubble: { s: px(1700), d: px(250) },
-  doctorArm: { s: px(2000), d: px(450) },
-  doctorBubble: { s: px(2450), d: px(250) },
-  caption: { s: px(2850), d: px(250) },
-  // hold: 3100 → 3900 (a full screen of scrolling)
+  paperArm: { s: 0.17, d: 0.22 },
+  doctorArm: { s: 0.3, d: 0.22 },
+  paperBubble: { s: 0.43, d: 0.1 },
+  doctorBubble: { s: 0.5, d: 0.1 },
 };
-const rv = (t: { s: number; d: number }) => vars({ "--s": t.s, "--d": t.d });
 
 /** Direction for an arm angle `a` (degrees, clockwise from straight down). */
 const dir = (a: number) => [-Math.sin((a * Math.PI) / 180), Math.cos((a * Math.PI) / 180)] as const;
@@ -48,14 +40,8 @@ const FEAT = 1.75; // eyebrows and mouth
 const NOSE = 1.45;
 const DOC = 1.15; // the doctor is drawn in a 1.15x group; divide by it to get the same on-screen weight
 
-/** The central woman is the exported avatar drawn 3.4x larger; scale her lines to the same weight as the rest. */
-const WOMAN_HEAD_THIN = thinStrokes(WOMAN_HEAD, OUT / 3.4);
-const WOMAN_TEAR_THIN = thinStrokes(WOMAN_TEAR, OUT / 3.4);
-
-/** Bottom layout (board units): people lifted by LIFT, then name tags → key → caption with clear gaps. */
+/** Both figures are drawn lifted by LIFT so their upper edge starts near the top of their box. */
 const LIFT = 50;
-const KEY_Y = 570;
-const CAPTION_Y = 664;
 
 type Sign = "yes" | "no";
 const SIGN_FILL: Record<Sign, string> = { yes: "var(--mh-yes)", no: "var(--mh-no)" };
@@ -232,23 +218,15 @@ function DoctorBody() {
   );
 }
 
-/** Fine-grid textures (same idea as the pants on the original characters, lighter), plus the paper clip. */
-function Textures() {
-  const cell = 3.2;
-  const d = cell / DOC; // the doctor group is scaled by DOC, so shrink the tile to keep the same on-screen grid
+const CELL = 3.2;
+
+/** Fine grid + paper clip for the questionnaire character (the lighter version of the pants pattern). */
+function PaperTextures() {
   return (
     <defs>
-      <pattern id="mh-case-grid" width={cell} height={cell} patternUnits="userSpaceOnUse">
-        <rect width={cell} height={cell} fill="var(--mh-warm-100)" />
-        <path d={`M${cell} 0H0V${cell}`} fill="none" stroke="var(--mh-warm-300)" strokeWidth={0.5} />
-      </pattern>
-      <pattern id="mh-case-grid-shirt" width={d} height={d} patternUnits="userSpaceOnUse">
-        <rect width={d} height={d} fill="var(--mh-warm-200)" />
-        <path d={`M${d} 0H0V${d}`} fill="none" stroke="var(--mh-warm-300)" strokeWidth={0.5 / DOC} />
-      </pattern>
-      <pattern id="mh-case-grid-pocket" width={d} height={d} patternUnits="userSpaceOnUse">
-        <rect width={d} height={d} fill="var(--mh-warm-100)" />
-        <path d={`M${d} 0H0V${d}`} fill="none" stroke="var(--mh-warm-300)" strokeWidth={0.5 / DOC} />
+      <pattern id="mh-case-grid" width={CELL} height={CELL} patternUnits="userSpaceOnUse">
+        <rect width={CELL} height={CELL} fill="var(--mh-warm-100)" />
+        <path d={`M${CELL} 0H0V${CELL}`} fill="none" stroke="var(--mh-warm-300)" strokeWidth={0.5} />
       </pattern>
       <clipPath id="mh-case-paper-clip">
         <rect x={140} y={230} width={170} height={270} rx={10} />
@@ -257,87 +235,89 @@ function Textures() {
   );
 }
 
-function KeyItem({ x, sign, text }: { x: number; sign: Sign; text: string }) {
+/** Fine grid for the clinician's shirt and pocket. The doctor is drawn in a DOC-scaled group, so the tile shrinks. */
+function DoctorTextures() {
+  const d = CELL / DOC;
   return (
-    <g>
-      <rect x={x} y={KEY_Y} width={32} height={32} rx={6} fill={SIGN_FILL[sign]} stroke="var(--ink)" strokeWidth={BOX + 0.2} />
-      <g transform={`translate(${x + 16} ${KEY_Y + 16})`}>
-        <Glyph sign={sign} scale={0.5} />
+    <defs>
+      <pattern id="mh-case-grid-shirt" width={d} height={d} patternUnits="userSpaceOnUse">
+        <rect width={d} height={d} fill="var(--mh-warm-200)" />
+        <path d={`M${d} 0H0V${d}`} fill="none" stroke="var(--mh-warm-300)" strokeWidth={0.5 / DOC} />
+      </pattern>
+      <pattern id="mh-case-grid-pocket" width={d} height={d} patternUnits="userSpaceOnUse">
+        <rect width={d} height={d} fill="var(--mh-warm-100)" />
+        <path d={`M${d} 0H0V${d}`} fill="none" stroke="var(--mh-warm-300)" strokeWidth={0.5 / DOC} />
+      </pattern>
+    </defs>
+  );
+}
+
+/** Questionnaire character: paper body, a low green check in one hand, a red cross raised in the other. */
+function PaperFigure() {
+  return (
+    <svg
+      className={styles.figure}
+      viewBox="48 60 364 485"
+      role="img"
+      aria-label="The questionnaire as a character raises a red cross: PTSD not flagged."
+    >
+      <PaperTextures />
+      <g transform={`translate(0 ${-LIFT})`}>
+        <Arm sx={140} sy={320} rest={25} sign="yes" skin="var(--mh-warm-50)" />
+        <Arm sx={310} sy={320} rest={-25} sign="no" skin="var(--mh-warm-50)" raise={-110} timing={T.paperArm} />
+        <PaperBody />
+        <NameTag cx={225} y={538} w={310} text={CASE.screening.label} />
+        <Bubble x={60} y={128} w={250} h={60} tx={205} tipY={222} text={CASE.screening.bubble} timing={T.paperBubble} />
       </g>
-      <text x={x + 44} y={KEY_Y + 23} className={styles.svgKey}>
-        {text}
-      </text>
-    </g>
+    </svg>
+  );
+}
+
+/** Clinician: a green check raised in one hand, a low red cross in the other. */
+function DoctorFigure() {
+  return (
+    <svg
+      className={styles.figure}
+      viewBox="736 60 364 485"
+      role="img"
+      aria-label="The clinician raises a green check: PTSD confirmed."
+    >
+      <DoctorTextures />
+      <g transform={`translate(0 ${-LIFT})`}>
+        <DoctorBody />
+        <Arm sx={849.5} sy={385.5} rest={25} sign="yes" raise={110} timing={T.doctorArm} />
+        <Arm sx={1010.5} sy={385.5} rest={-25} sign="no" />
+        <NameTag cx={930} y={538} w={262} text={CASE.interview.label} />
+        <Bubble x={810} y={118} w={240} h={60} tx={930} tipY={226} text={CASE.interview.bubble} timing={T.doctorBubble} />
+      </g>
+    </svg>
   );
 }
 
 export function InterviewCase() {
+  const track = useRef<HTMLDivElement>(null);
+  useScrollProgress(track);
+
   return (
-    <PinnedScene
-      cards={[
-        {
-          title: INTERVIEW.title,
-          text: (
-            <>
-              <p>{INTERVIEW.body}</p>
-              <div className={styles.overlayNote}>
-                <p className="t-caption">{INTERVIEW.note}</p>
-              </div>
-            </>
-          ),
-        },
-      ]}
-      runwayDvh={tl.runwayDvh}
-    >
-      <FitBoard width={1150} height={700}>
-        <svg
-          className={styles.abs}
-          style={{ left: 0, top: 0 }}
-          width={1150}
-          height={700}
-          viewBox="0 0 1150 700"
-          role="img"
-          aria-label="The same woman is judged twice. The questionnaire does not flag PTSD; the clinical interview confirms it."
-        >
-          <Textures />
-          <g transform={`translate(0 ${-LIFT})`}>
-          {/* Central woman: always visible, never changes. */}
-          <svg x={471.3} y={232} width={207.4} height={193.8} viewBox="0 0 61 57">
-            <g fill="none" dangerouslySetInnerHTML={{ __html: WOMAN_HEAD_THIN }} />
-            <g fill="none" dangerouslySetInnerHTML={{ __html: WOMAN_TEAR_THIN }} />
-          </svg>
+    <div ref={track} className={`${styles.track} ${styles.triTrack}`}>
+      <div className={styles.triStage}>
+        <div className={styles.triptych}>
+          <div className={styles.side}>
+            <PaperFigure />
+          </div>
 
-          {/* Questionnaire character (arms sit behind the paper body) */}
-          <g className={styles.rv} style={rv(T.people)}>
-            <Arm sx={140} sy={320} rest={25} sign="yes" skin="var(--mh-warm-50)" />
-            <Arm sx={310} sy={320} rest={-25} sign="no" skin="var(--mh-warm-50)" raise={-110} timing={T.paperArm} />
-            <PaperBody />
-            <NameTag cx={225} y={538} w={310} text={CASE.screening.label} />
-          </g>
-          <Bubble x={60} y={128} w={250} h={60} tx={205} tipY={222} text={CASE.screening.bubble} timing={T.paperBubble} />
+          <TextOverlay variant="veil" title={INTERVIEW.title}>
+            <p>{INTERVIEW.body}</p>
+            <div className={styles.overlayNote}>
+              <p className="t-caption">{INTERVIEW.note}</p>
+            </div>
+          </TextOverlay>
 
-          {/* Clinician (arms are in front of the coat) */}
-          <g className={styles.rv} style={rv(T.people)}>
-            <DoctorBody />
-            <Arm sx={849.5} sy={385.5} rest={25} sign="yes" raise={110} timing={T.doctorArm} />
-            <Arm sx={1010.5} sy={385.5} rest={-25} sign="no" />
-            <NameTag cx={930} y={538} w={262} text={CASE.interview.label} />
-          </g>
-          <Bubble x={810} y={118} w={240} h={60} tx={930} tipY={226} text={CASE.interview.bubble} timing={T.doctorBubble} />
-
-          </g>
-
-          {/* Key: the same meaning on both sides */}
-          <g className={styles.rv} style={rv(T.key)}>
-            <KeyItem x={318} sign="yes" text={CASE.key.yes} />
-            <KeyItem x={590} sign="no" text={CASE.key.no} />
-          </g>
-
-          <text x={575} y={CAPTION_Y} textAnchor="middle" className={`${styles.svgCaption} ${styles.rv}`} style={rv(T.caption)}>
-            {CASE.caption}
-          </text>
-        </svg>
-      </FitBoard>
-    </PinnedScene>
+          <div className={styles.side}>
+            <DoctorFigure />
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

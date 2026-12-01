@@ -42,9 +42,6 @@ export const INTERVIEW = {
 export const CASE = {
   screening: { label: "Questionnaire screening", bubble: "PTSD not flagged" },
   interview: { label: "Clinical interview", bubble: "PTSD confirmed" },
-  // Both ✓ mean "PTSD identified" and both ✕ mean "PTSD not identified".
-  key: { yes: "PTSD identified", no: "PTSD not identified" },
-  caption: "Missed by screening.",
 };
 
 /** Page 4 — floating card over the avatar chart. */
@@ -56,7 +53,6 @@ export const RESULT = {
 
 /** Every person in the chart has PTSD confirmed by the clinical interview. */
 export const CHART = {
-  eyebrow: "MENTAL HEALTH / PTSD SCREENING",
   title: ["Same questionnaire.", "Different missed-case rates."],
   subtitle:
     "Among veterans with clinically confirmed PTSD, the same screen missed a larger share of women.",

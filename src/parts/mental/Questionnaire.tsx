@@ -103,19 +103,19 @@ export function Questionnaire() {
                 circles (small near the head, bigger toward the cloud). Clear of faces, hair and the paper. */}
             <svg className={styles.abs} style={{ left: 0, top: 0, overflow: "visible" }} width="1150" height="560" aria-hidden>
               <ThoughtBubble
-                cx={135}
-                cy={70}
-                scale={1.12}
-                trail={[[133, 160, 4.5], [135, 147, 7], [137, 130, 10]]}
+                cx={140}
+                cy={66}
+                scale={1.22}
+                trail={[[133, 160, 4.5], [135, 146, 7], [137, 128, 10]]}
                 text={BUBBLE}
                 strokeWidth={3.22 * K}
                 timing={T.bubbles}
               />
               <ThoughtBubble
-                cx={1022}
-                cy={70}
-                scale={1.12}
-                trail={[[999, 160, 4.5], [1000, 147, 7], [1002, 130, 10]]}
+                cx={1012}
+                cy={66}
+                scale={1.22}
+                trail={[[999, 160, 4.5], [1000, 146, 7], [1002, 128, 10]]}
                 text={BUBBLE}
                 strokeWidth={3.22 * K}
                 timing={T.bubbles}

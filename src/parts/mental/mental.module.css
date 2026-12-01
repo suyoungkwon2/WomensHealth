@@ -199,9 +199,7 @@
 }
 
 .svgBubble,
-.svgTag,
-.svgKey,
-.svgCaption {
+.svgTag {
   font-family: var(--font-sans);
   fill: var(--ink);
 }
@@ -213,77 +211,81 @@
   font-size: 23px;
   font-weight: 600;
 }
-.svgKey {
-  font-size: 20px;
-  font-weight: 500;
+
+/* Text-first block: small illustration | text | small illustration. The block is pinned locally
+   (sticky) so it stays in the reading area while the signs go up, then it leaves with its track.
+   Track height = one stage + 200dvh of pinned scrolling. */
+.triTrack {
+  height: calc(100dvh - var(--header-h) + 200dvh);
 }
-.svgCaption {
-  font-size: 36px;
-  font-weight: 600;
+.triStage {
+  position: sticky;
+  top: var(--header-h);
+  height: calc(100dvh - var(--header-h));
+  display: flex;
+  align-items: center;
+  padding-inline: var(--gutter);
+}
+.triptych {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 660px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(16px, 3vw, 48px);
+}
+.side {
+  display: flex;
+  justify-content: center;
+}
+.figure {
+  display: block;
+  width: clamp(190px, 19vw, 290px);
+  height: auto;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .triptych {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 28px;
+    padding-block: 48px;
+  }
 }
 
 /* ---------- Animation 2: avatar chart ----------
-   A real layout (not a scaled picture): text keeps its true size from the shared t-* levels
-   and the face grids scale to the space that is left. */
+   Left column: WOMEN / MEN numbers next to their own group, legend below the men's numbers.
+   Right: the faces. Rows are in proportion (2fr : 5fr) so faces are the same size. Text keeps its
+   true size from the shared t-* levels. The source bar is the shared SourceNote, so 64px stay free. */
 .chart {
+  --left: clamp(220px, 19vw, 270px); /* at least as wide as the legend */
+  --gap: clamp(24px, 3.5vw, 56px);
+  --row-gap: clamp(10px, 2.2dvh, 26px);
+  /* Height left for the 7 face rows, and the width those faces need at that height (823 / (7 x 76)). */
+  --rows-h: calc(100dvh - var(--header-h) - 24px - 64px - var(--row-gap));
   position: absolute;
   inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  padding: 12px var(--gutter) 12px;
+  display: grid;
+  /* The right column is only as wide as the faces need, and the group is centered, so the margins
+     left and right of "labels + faces" are equal. */
+  grid-template-columns: var(--left) minmax(0, min(calc(100% - var(--left) - var(--gap)), calc(var(--rows-h) * 1.547)));
+  justify-content: center;
+  grid-template-rows: minmax(0, 2fr) minmax(0, 5fr);
+  column-gap: var(--gap);
+  row-gap: var(--row-gap);
+  padding: 24px var(--gutter) 64px;
   color: var(--text-soft);
 }
-.chartHead {
+/* Label block: centered horizontally and vertically on the height of its own faces. */
+.statsCell {
+  position: relative;
+  min-height: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
   gap: 2px;
   text-align: center;
-}
-.chartTitle {
-  color: var(--ink);
-}
-.chartSubtitle {
-  color: var(--text-soft);
-  line-height: 1.35; /* compact: the header should not take height from the data */
-}
-/* Short viewports: drop the small eyebrow line to give the data more room. */
-@media (max-height: 820px) {
-  .chartEyebrow {
-    display: none;
-  }
-}
-.groups {
-  flex: 1;
-  min-height: 0;
-  width: min(1240px, 100%);
-  margin-top: clamp(6px, 1.6dvh, 18px);
-  margin-bottom: clamp(12px, 2.2dvh, 22px); /* clear gap above the legend row */
-  display: flex;
-  flex-direction: column;
-  gap: clamp(10px, 2.4dvh, 28px);
-}
-.group {
-  min-height: 0;
-  display: grid;
-  /* A definite row height: without it the faces SVG is sized by its own aspect ratio and
-     overflows into the legend. */
-  grid-template-rows: minmax(0, 1fr);
-  grid-template-columns: clamp(180px, 19vw, 270px) 1fr;
-  column-gap: clamp(12px, 2vw, 32px);
-}
-/* Rows are in proportion (2 : 5) so faces end up the same size in both groups. */
-.groupWomen {
-  flex: 2 1 0;
-  min-height: 104px; /* room for the label + percentage + count block */
-}
-.groupMen {
-  flex: 5 1 0;
-}
-.stats {
-  min-height: 0;
-  padding-top: 2px;
 }
 .toneWomen {
   color: var(--women-700);
@@ -299,61 +301,65 @@
 .count {
   color: var(--text-soft);
 }
+/* Men's block and the legend sit a little higher than the exact center / bottom of their row.
+   Bottom padding on a centered flex column lifts the label block by half of it (~36px at 900px);
+   the legend is lifted by its own offset. The women's block is not touched. */
+.statsCellMen {
+  padding-bottom: clamp(24px, 8dvh, 72px);
+}
+.statsCellMen .legend {
+  bottom: clamp(14px, 3dvh, 30px);
+}
+
+/* Legend: its own block at the bottom of the men's row, so it never moves the centered label. */
+.legend {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: max-content;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.legendItem {
+  display: grid;
+  grid-template-columns: 48px auto;
+  align-items: center;
+  column-gap: 12px;
+  text-align: left;
+  color: var(--ink);
+}
+.legendFace {
+  width: 48px;
+  height: auto;
+  overflow: visible;
+}
 .faces {
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible;
-}
-.chartFoot {
-  width: min(1240px, 100%);
-  padding-top: 10px;
-  border-top: 1px solid var(--gray-200);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 32px;
-  flex-wrap: wrap;
-}
-.legend {
-  display: flex;
-  align-items: center;
-  gap: 8px 36px;
-  flex-wrap: wrap;
-}
-.legendItem {
-  display: inline-flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--ink);
-}
-.legendFace {
-  width: 40px;
-  height: auto;
-  flex: none;
+  min-height: 0;
   overflow: visible;
 }
 
-.rowWomen {
-  --g: var(--pw);
-  --n: 12;
-}
-.rowMen {
-  --g: var(--pm);
-  --n: 41;
-}
-
-/* One avatar. --r is its reveal amount (0 = vivid with tears, 1 = faded with paper).
-   Detected avatars reveal one after another: avatar k starts at k/(n+3) of the group. */
+/* One avatar. --r = how far it has changed (0 = vivid with tears and paper lines, 1 = faded, no tears,
+   paper lines replaced by the green badge). --g is the shared group progress, so every detected avatar
+   changes in the same short scroll window; --row only offsets each row by a hair. */
 .av {
-  --r: clamp(0, calc((var(--g) * (var(--n) + 3) - var(--k)) / 3), 1);
+  --r: clamp(0, calc(var(--g) * 1.12 - var(--row) * 0.03), 1);
 }
-.paper {
-  opacity: var(--r);
-  transform: translateY(calc((1 - var(--r)) * 8px));
+.avMissed {
+  --r: 0;
+}
+.avFaded {
+  --r: 1;
 }
 .mask {
-  fill: var(--mh-bg); /* opaque, so the paper never shows through the head */
+  fill: var(--mh-bg); /* opaque, so paper and badge never show through the head, ears or hair */
 }
 .head {
   opacity: calc(1 - 0.55 * var(--r));
@@ -361,14 +367,17 @@
 .tear {
   opacity: clamp(0, calc(1 - 2 * var(--r)), 1);
 }
-.avFaded {
-  --r: 1;
+.paperLines {
+  opacity: clamp(0, calc(1 - 2 * var(--r)), 1);
+}
+/* The badge is not faded with the face: it only fades in, to full color. */
+.badge {
+  opacity: clamp(0, calc(2 * var(--r) - 0.5), 1);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rv,
-  .lift,
-  .paper {
+  .lift {
     transform: none;
   }
 }

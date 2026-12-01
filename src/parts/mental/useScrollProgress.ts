@@ -38,3 +38,36 @@ export function useScrollProgress(ref: RefObject<HTMLElement | null>) {
     };
   }, [ref]);
 }
+
+/**
+ * Same idea for a block that is NOT pinned: `--p` goes 0 → 1 while the block travels through the
+ * viewport (0 = its top edge enters at the bottom, 0.5 = it is centered, 1 = its bottom edge has
+ * left at the top). Lets small illustrations animate while the reader reads the text next to them.
+ */
+export function useViewProgress(ref: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const rect = el.getBoundingClientRect();
+      const vh = window.innerHeight;
+      const p = (vh - rect.top) / (vh + rect.height);
+      el.style.setProperty("--p", Math.min(1, Math.max(0, p)).toFixed(4));
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+
+    update();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [ref]);
+}
