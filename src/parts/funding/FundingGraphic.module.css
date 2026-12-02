@@ -1,0 +1,77 @@
+/* Graphic area: Part 3 has no stage title, so the graphic fills the stage down to the SourceNote. */
+.root {
+  position: absolute;
+  inset: 0 var(--gutter) 60px;
+}
+
+.scene {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  pointer-events: none;
+}
+
+.scene[data-active] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.placeholder {
+  width: min(100%, 960px);
+  height: 100%;
+  display: grid;
+  place-items: center;
+  border: 1.2px dashed var(--gray-400);
+  color: var(--text-soft);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scene {
+    transition: none;
+  }
+}
+
+/* DALY scene: a text card pinned on the left, the diagram on the right. The whole thing fades out
+   (scroll-linked, via --out) before the next text card scrolls up to it. */
+.fadeOut {
+  position: absolute;
+  inset: 0;
+  opacity: var(--out, 1);
+}
+.pinnedCard {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  width: min(460px, 100%);
+  transform: translateY(-50%);
+}
+/* `div.` beats the shared `.root` rule (centered, up to 759px wide) on specificity. */
+div.cardFlush {
+  width: 100%;
+  margin-inline: 0;
+}
+.dalyDiagram {
+  position: absolute;
+  inset: 0 0 0 34%;
+  display: grid;
+  place-items: center;
+}
+
+/* A scene that starts fading in (scroll-linked, via --lead) before its own step begins. Once its step
+   is active it is fully visible. No transition here, so the fade follows the scroll exactly. */
+.leadIn {
+  opacity: var(--lead, 0);
+  transition: none;
+}
+.leadIn[data-active] {
+  opacity: 1;
+}
+
+/* After the last step that uses the scene it must leave (the scroll-linked --lead stays at 1 once passed). */
+.leadIn[data-ended] {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}

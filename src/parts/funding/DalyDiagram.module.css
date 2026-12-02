@@ -1,0 +1,100 @@
+.svg {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  font-family: var(--font-sans);
+}
+
+/* The parts of the life line appear as the reader scrolls (see `data-on` in DalyDiagram.tsx);
+   `.later` waits a moment so the bracket comes in after the bars. */
+.part {
+  opacity: 0;
+  transform: translateY(10px);
+  transition:
+    opacity 0.6s ease,
+    transform 0.6s ease;
+}
+.part[data-on] {
+  opacity: 1;
+  transform: none;
+}
+.later {
+  transition-delay: 0.35s;
+}
+
+/* ---------- Shapes ---------- */
+.rule {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.good {
+  fill: var(--paper);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.disabilityFill {
+  fill: var(--paper);
+}
+.disabilityHatch {
+  fill: url(#daly-hatch);
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.hatch {
+  stroke: var(--gray-600);
+  stroke-width: 1.2;
+}
+.premature {
+  fill: var(--gray-200);
+  stroke: var(--ink);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+.death {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.bracket {
+  fill: none;
+  stroke: var(--text-soft);
+  stroke-width: 1;
+}
+
+/* ---------- Text ---------- */
+.soft {
+  font-size: 14px;
+  fill: var(--text-soft);
+}
+.small {
+  font-size: 13px;
+  fill: var(--text-soft);
+}
+.tiny {
+  font-size: 12px;
+  fill: var(--text-soft);
+}
+.callout {
+  font-size: 15px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.deathLabel {
+  font-size: 13px;
+  font-weight: 500;
+  fill: var(--ink);
+}
+.title {
+  font-family: var(--font-sans);
+  font-size: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  fill: var(--ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .part {
+    transition: none;
+    transform: none;
+  }
+}

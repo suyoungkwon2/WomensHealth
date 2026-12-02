@@ -1,0 +1,219 @@
+.chart {
+  display: block;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  font-family: var(--font-sans);
+}
+
+.chart[data-visible] {
+  opacity: 1;
+}
+
+/* ---------- Coin colors ----------
+   Copied from the Figma "Coin" component (Gray / Female / Female light / Male / Male light).
+   They are illustration colors, so they are not in tokens.css.
+   --cb wall fill   --cr rim ridges   --ce outline   --ct top face */
+.cGray {
+  --cb: #d3cabc;
+  --cr: #a99f92;
+  --ce: #8a7f73;
+  --ct: #e9e2d6;
+}
+.cFemale {
+  --cb: #f8783d;
+  --cr: #ba430d;
+  --ce: #302a28;
+  --ct: #fbad84;
+}
+.cFemaleLight {
+  --cb: #fbb085;
+  --cr: #bd7958;
+  --ce: #302a28;
+  --ct: #fdd0b4;
+}
+.cMale {
+  --cb: #74508b;
+  --cr: #3f1d56;
+  --ce: #302a28;
+  --ct: #ab94b3;
+}
+.cMaleLight {
+  --cb: #b29db8;
+  --cr: #796480;
+  --ce: #302a28;
+  --ct: #d1c2ce;
+}
+
+.wall {
+  fill: var(--cb);
+  stroke: var(--ce);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+.ridges {
+  fill: none;
+  stroke: var(--cr);
+}
+.face {
+  fill: var(--ct);
+  stroke: var(--ce);
+  stroke-width: 1;
+}
+
+/* ---------- Scroll-driven motion ----------
+   The parent sets --p (0 → 1) on a wrapper while the reader scrolls through the tall step.
+   Nothing here uses time: every position and opacity is a function of --p, so the motion stops
+   when scrolling stops and plays backwards when the reader scrolls up.
+
+   Chart 1 (.early + every block that hasn't let go yet) rides up by --D * p, like page content
+   being scrolled. Per block (set inline): --x0/--y0 start, --x1/--y1 landing spot on the pile,
+   --s the progress at which it lets go, --w how long the fall lasts. Once released a block no
+   longer follows the chart: it falls straight down (accelerating, like gravity) while it drifts
+   sideways over the pile. Coins keep their size the whole time. */
+/* --p is set by FundingGraphic on a wrapper element (do not redefine it here). */
+.block {
+  --q: clamp(0, calc((var(--p) - var(--s)) / var(--w)), 1);
+  --ea: calc(var(--q) * var(--q) * (3 - 2 * var(--q)));
+  --g: calc(var(--q) * var(--q));
+  /* where the block is while it still rides with the chart; frozen at the moment of release */
+  --ride: calc(var(--y0) - var(--D) * min(var(--p), var(--s)));
+}
+
+.pos {
+  transform: translate(
+    calc((var(--x0) + (var(--x1) - var(--x0)) * var(--ea)) * 1px),
+    calc((var(--ride) + (var(--y1) - var(--ride)) * var(--g)) * 1px)
+  );
+}
+
+/* Build-up of chart 1: the parent sets --nf (0 … the number of coins in the tallest stack, with
+   decimals) while the chart appears. Coin number k (counted from the baseline, --k) fades in while
+   --nf passes k → k + 1, so coins appear one after another from the bottom of each stack and are
+   never cut in half, and settle down from slightly above. Short stacks are complete first; the
+   tallest (Cancer) last. Without --nf
+   (every other stage) the coins are simply there. */
+.coinItem {
+  --in: clamp(0, calc(var(--nf, 999) - var(--k)), 1); /* 0 = not there yet, 1 = settled */
+  opacity: var(--in);
+  /* each coin settles down from a little above (two coins' worth) while it fades in */
+  transform: translateY(calc((1 - var(--in)) * -10px));
+}
+
+/* Axes, labels and legend of chart 1 / 1b scroll up with the reader. */
+.early {
+  transform: translateY(calc(var(--p) * var(--D) * -1px));
+}
+/* Chart 2's axes, totals and legend appear after the coins have landed. */
+.late {
+  opacity: clamp(0, calc((var(--p) - 0.9) / 0.08), 1);
+}
+
+/* From stage 2 on, coins show their category color (the colored coin fades in over the gray one). */
+.tint {
+  opacity: 0;
+  transition: opacity 0.7s ease;
+}
+.chart:not([data-stage="1"]) .tint {
+  opacity: 1;
+}
+
+/* ---------- Axes ---------- */
+.grid {
+  stroke: var(--gray-200);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--ink);
+  stroke-width: 1;
+}
+.tick {
+  font-size: 13px;
+  fill: var(--text-soft);
+}
+
+/* ---------- Text ---------- */
+.valueLabel {
+  font-size: 10px;
+  fill: var(--text-soft);
+  /* the amount above each stack appears when the stacks are (almost) complete */
+  opacity: clamp(0, calc((var(--build, 1) - 0.8) / 0.2), 1);
+}
+.nameLabel {
+  font-size: 10.5px;
+  fill: var(--text-soft);
+}
+.total {
+  font-size: 30px;
+  font-weight: 600;
+  fill: var(--ink);
+  /* white outline so guide lines never cut through the number */
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 8px;
+  stroke-linejoin: round;
+}
+.colName {
+  font-size: 17px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.colSub {
+  font-size: 15px;
+  fill: var(--text-soft);
+}
+.chartTitle {
+  /* what the chart is about */
+  font-family: var(--font-sans);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  fill: var(--ink);
+}
+.legendTitle {
+  font-size: 14px;
+  font-weight: 600;
+  fill: var(--text-soft);
+}
+.legendText {
+  font-size: 14px;
+  fill: var(--text-soft);
+}
+
+/* ---------- Gap annotation (step 03-3) ---------- */
+.camera {
+  /* step 03-3: zoom in on the tops of the two piles */
+  transition: transform 1.2s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+.gapBracket {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.3;
+}
+.gapValue {
+  font-size: 24px;
+  font-weight: 600;
+  fill: var(--women);
+}
+.gapText {
+  font-size: 13px;
+  fill: var(--text-soft);
+}
+
+/* ---------- Fade in/out of axes, labels, legends ---------- */
+.show {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+.show[data-on] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .chart,
+  .tint,
+  .show {
+    transition: none;
+  }
+}

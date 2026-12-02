@@ -1,0 +1,60 @@
+/* The step that scrubs the coin animation is several screens tall, so the reader controls the pace.
+   `div.scrub` beats the shared `.step` rule (min-height: 100dvh) on specificity. */
+div.scrub {
+  min-height: 450dvh;
+}
+
+/* Narrow text card on the left (for steps whose graphic is on the right).
+   `div.cardLeft` beats the shared `.root` rule (centered, up to 759px wide) on specificity. */
+div.cardLeft {
+  margin-inline: 0;
+  width: min(460px, 100%);
+}
+
+/* Narrow text card on the right (for steps whose graphic is on the left). */
+div.cardRight {
+  margin-inline: auto 0;
+  width: min(460px, 100%);
+}
+
+/* One short line that passes through the middle of the screen. It is the same card as the others
+   (padding, radius, type size come from the shared TextOverlay); only the width is narrower. */
+div.cardSmall {
+  width: min(460px, 100%);
+}
+
+/* A step that is taller than the screen: its graphic stays put for a while before the next step starts.
+   The next step becomes active when its top edge reaches the middle of the screen, so 185dvh keeps the
+   finished chart on screen for about 0.8 screens of scrolling after the coins are stacked.
+   The text card (if any) sits near the top of the step instead of its middle, so it still passes through
+   the middle of the screen while the coins are being stacked. */
+div.hold {
+  min-height: 185dvh;
+  align-items: flex-start;
+  padding-top: calc(50dvh - 80px);
+}
+
+/* A graphic-only step that is shorter than the screen (the shared .step is min-height: 100dvh).
+   The step after it starts when this one has scrolled up by its own height, so this sets how long
+   the graphic stays as it is. */
+div.short {
+  min-height: 25dvh;
+}
+
+/* Step heights (see `dvh` in steps.tsx). The shared .step is min-height: 100dvh. */
+div.dvh50 {
+  min-height: 50dvh;
+}
+div.dvh100 {
+  min-height: 100dvh;
+}
+div.dvh120 {
+  min-height: 120dvh;
+}
+
+/* The text card sits low in its step instead of in the middle, so a graphic that zooms in on the
+   upper part of the stage stays visible above it. */
+div.stepBottom {
+  align-items: flex-end;
+  padding-bottom: 7dvh;
+}
