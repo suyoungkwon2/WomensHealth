@@ -11,18 +11,43 @@ import styles from "./Story.module.css";
 
 const BYLINE = "by Mel Kwon, Doris Wang and Sujin Han";
 
-/** Cards that scroll through the middle of the screen, one screen each (dark card, white text). */
-function CardSection({ id, cards }: { id: string; cards: string[] }) {
+/**
+ * The black pages. Colour changes gradually: a white → black strip leads in and a black → white strip leads out,
+ * each about half a screen tall (a plain CSS gradient, so it follows the scroll and plays backwards by itself).
+ * The strips sit outside the section on purpose, so the section starts exactly at its first text
+ * (the header progress bar uses `#conclusion` as the start of the Outro).
+ * They are opaque and above the pinned graphic of the part before, which hangs about a screen past its section.
+ */
+function Fade({ direction }: { direction: "in" | "out" }) {
+  return <div className={direction === "in" ? styles.fadeIn : styles.fadeOut} aria-hidden="true" />;
+}
+
+/** One black page per text: white text on black, one screen each. */
+function BlackPages({
+  id,
+  cards,
+  fadeIn = true,
+  fadeOut = true,
+}: {
+  id: string;
+  cards: string[];
+  fadeIn?: boolean;
+  fadeOut?: boolean;
+}) {
   return (
-    <ScrollySection id={id} className={styles.plain}>
-      {cards.map((text) => (
-        <ScrollyStep key={text}>
-          <TextOverlay variant="dark">
-            <p>{text}</p>
-          </TextOverlay>
-        </ScrollyStep>
-      ))}
-    </ScrollySection>
+    <>
+      {fadeIn && <Fade direction="in" />}
+      <ScrollySection id={id} className={styles.black}>
+        {cards.map((text) => (
+          <ScrollyStep key={text}>
+            <TextOverlay variant="darkveil">
+              <p>{text}</p>
+            </TextOverlay>
+          </ScrollyStep>
+        ))}
+      </ScrollySection>
+      {fadeOut && <Fade direction="out" />}
+    </>
   );
 }
 
@@ -39,7 +64,7 @@ export function TitleScreen() {
 /** Between the title and Part 1 (Physical). */
 export function Intro() {
   return (
-    <CardSection
+    <BlackPages
       id="intro"
       cards={[
         "Ladies, did you know the diagnosis and treatment you received might actually have been wrong, and that women haven’t been a priority in medical research for decades?",
@@ -52,7 +77,7 @@ export function Intro() {
 /** Between Part 1 (Physical) and Part 2 (Mental). */
 export function PhysicalToMental() {
   return (
-    <CardSection
+    <BlackPages
       id="between-physical-mental"
       cards={[
         "A blood test can miss what it was meant to detect when the same cutoff is applied to everyone. What happens when the tool is a questionnaire, and the symptoms are harder to see?",
@@ -64,7 +89,7 @@ export function PhysicalToMental() {
 /** Between Part 2 (Mental) and Part 3 (Funding). */
 export function MentalToFunding() {
   return (
-    <CardSection
+    <BlackPages
       id="between-mental-funding"
       cards={[
         "These examples raise questions about how we recognize women’s health needs. But recognition also depends on what we choose to study and which research receives funding.",
@@ -73,20 +98,16 @@ export function MentalToFunding() {
   );
 }
 
-/** Closing text: dark card, like the intro and connecting cards. */
+/** Closing text: white text on a black page. The black continues through the reference list. */
 export function Conclusion() {
   return (
-    <ScrollySection id="conclusion" className={styles.plain}>
-      <ScrollyStep>
-        <TextOverlay variant="dark">
-          <p>
-            Across blood tests, mental health screening, and research funding, assessing health broadly can cause
-            important differences to be missed or hidden. However, highlighting those differences by interrogating the
-            data can surface key findings that can save lives.
-          </p>
-        </TextOverlay>
-      </ScrollyStep>
-    </ScrollySection>
+    <BlackPages
+      id="conclusion"
+      fadeOut={false}
+      cards={[
+        "Across blood tests, mental health screening, and research funding, assessing health broadly can cause important differences to be missed or hidden. However, highlighting those differences by interrogating the data can surface key findings that can save lives.",
+      ]}
+    />
   );
 }
 

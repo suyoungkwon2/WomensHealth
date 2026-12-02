@@ -68,3 +68,14 @@
   width: min(659px, 100%);
   margin-inline: auto;
 }
+
+/* Dark veil: white text for a page that is black behind it (the section sets the black, so there is no layer here). */
+.darkveil {
+  width: 100%;
+  color: var(--paper);
+}
+
+.darkveil .copy {
+  width: min(659px, 100%);
+  margin-inline: auto;
+}

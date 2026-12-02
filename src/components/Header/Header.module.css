@@ -1,4 +1,5 @@
-/* A thin progress bar over the top edge of the page. The track is taller than the bar so it is easy to hit. */
+/* A thin progress bar over the top edge of the page. The track is taller than the bar so it is easy to hit.
+   `difference` inverts the bar against the page: black fill on white pages, white fill on black pages. */
 .root {
   position: fixed;
   inset: 0 0 auto 0;
@@ -9,10 +10,11 @@
   cursor: pointer;
   touch-action: none;
   user-select: none;
+  mix-blend-mode: difference;
 }
 
 .root:focus-visible {
-  outline: 2px solid var(--ink);
+  outline: 2px solid var(--paper);
   outline-offset: -2px;
 }
 
@@ -35,11 +37,11 @@
 }
 
 .segment::before {
-  background: var(--gray-200);
+  background: var(--gray-800); /* light gray on a white page, dark gray on a black one */
 }
 
 .fill {
-  background: var(--ink);
+  background: var(--paper); /* shows as black on white pages, white on black pages */
   transform-origin: left;
   transform: scaleX(var(--f));
 }
@@ -56,8 +58,8 @@
   left: 0;
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper); /* the name chip is the inverse of the page */
+  color: var(--ink);
   font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: 1.3;

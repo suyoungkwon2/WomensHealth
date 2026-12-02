@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import styles from "./TextOverlay.module.css";
 
-export type TextOverlayVariant = "dark" | "light" | "veil";
+export type TextOverlayVariant = "dark" | "light" | "veil" | "darkveil";
 
 type Props = {
   title?: string;
@@ -11,6 +11,7 @@ type Props = {
    * light – translucent white card, black text (Figma "Frame 37" #3)
    * veil  – no box: white layer fills the whole screen/step, black text; graphic fades behind it (Figma #2).
    *         Use inside <ScrollyStep> (needs a positioned parent to fill).
+   * darkveil – white text, no box, for a page whose background is already black (the parent paints the black).
    */
   variant?: TextOverlayVariant;
   className?: string;
