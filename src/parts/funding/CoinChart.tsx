@@ -220,11 +220,9 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         ))}
       </g>
 
-      {/* Step 03-3: how much more the female pile holds than the male pile. Dashed guides run from both
-          pile tops to the middle, where a bracket marks the difference between the two levels. */}
+      {/* Step 03-3: how much more the female pile holds than the male pile. A bracket in the middle
+          marks the difference between the two pile levels. */}
       <g className={styles.show} data-on={on(gap)}>
-        <line className={styles.gapGuide} x1={FEMALE.x + 14} x2={MID_X + 26} y1={FEMALE.topY} y2={FEMALE.topY} />
-        <line className={styles.gapGuide} x1={MALE.x - 14} x2={MID_X - 26} y1={MALE.topY} y2={MALE.topY} />
         <path
           className={styles.gapBracket}
           d={`M ${MID_X - 9} ${FEMALE.topY} H ${MID_X + 9} M ${MID_X} ${FEMALE.topY} V ${MALE.topY} M ${MID_X - 9} ${MALE.topY} H ${MID_X + 9}`}

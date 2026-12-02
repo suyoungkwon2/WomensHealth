@@ -186,11 +186,6 @@
   /* step 03-3: zoom in on the tops of the two piles */
   transition: transform 1.2s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
-.gapGuide {
-  stroke: var(--ink);
-  stroke-width: 0.8;
-  stroke-dasharray: 4 4;
-}
 .gapBracket {
   fill: none;
   stroke: var(--ink);
