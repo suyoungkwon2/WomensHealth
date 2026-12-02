@@ -1,41 +1,30 @@
 "use client";
 
-import {
-  ScrollySection,
-  ScrollyStage,
-  ScrollyStep,
-  SourceNote,
-  StageTitle,
-  TextOverlay,
-} from "@/components";
-import { PlaceholderGraphic } from "./PlaceholderGraphic";
+import { ScrollySection, ScrollyStep, TextOverlay } from "@/components";
+import { AHA } from "./mental/copy";
+import { InterviewCase } from "./mental/InterviewCase";
+import { PtsdChart } from "./mental/PtsdChart";
+import { Questionnaire } from "./mental/Questionnaire";
+import styles from "./mental/mental.module.css";
 
-/** Part: Mental. Owner edits ONLY this file (plus new files under src/parts/mental/). */
+/**
+ * Part: Mental (Part 2 — Mental Health / PTSD). Owner edits ONLY this file
+ * (plus files under src/parts/mental/).
+ * Reading order: questionnaire scene (opening text card + "How do experiences become a score?"
+ * card over the two people holding the big questionnaire) → interview scene →
+ * avatar chart scene → closing (veil card with the title and main text only). Each scene is a pinned illustration
+ * with a shared TextOverlay card scrolling over it.
+ */
 export function MentalPart() {
   return (
-    <ScrollySection id="mental" part>
-      <ScrollyStage>
-        {(step) => (
-          <>
-            <StageTitle>Mental</StageTitle>
-            <PlaceholderGraphic step={step} tone="men" />
-            <SourceNote>Source: placeholder citation.</SourceNote>
-          </>
-        )}
-      </ScrollyStage>
+    <ScrollySection id="mental" part className={styles.root}>
+      <Questionnaire />
+      <InterviewCase />
+      <PtsdChart />
+
       <ScrollyStep>
-        <TextOverlay variant="dark" title="Mental — step 1">
-          <p>Placeholder copy. Replace with the real story text for this step.</p>
-        </TextOverlay>
-      </ScrollyStep>
-      <ScrollyStep>
-        <TextOverlay variant="light" title="Mental — step 2">
-          <p>The graphic behind this box changes as you scroll.</p>
-        </TextOverlay>
-      </ScrollyStep>
-      <ScrollyStep>
-        <TextOverlay variant="veil" title="Mental — step 3">
-          <p>Full-width veil variant.</p>
+        <TextOverlay variant="veil" title={AHA.title}>
+          <p>{AHA.body}</p>
         </TextOverlay>
       </ScrollyStep>
     </ScrollySection>

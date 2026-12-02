@@ -1,0 +1,422 @@
+/* ============================================================
+   Part 2 — Mental Health / PTSD
+   Scroll-bound animation: JS only writes --p (0→1) on a tall track;
+   everything below is computed from it with CSS calc().
+   ============================================================ */
+
+.root {
+  /* Everything maps to the shared tokens (tokens.css). The only colors that are not tokens are
+     the ✓ / ✕ paddle colors, which the brief asks for explicitly. */
+  --mh-bg: var(--paper);       /* page background; also the avatar head-mask color */
+  --mh-paper: var(--paper);
+  --mh-paper-back: var(--gray-200);
+  --mh-ink: var(--ink);
+  --mh-rule: var(--gray-200);
+  --mh-edge: var(--gray-400);
+  /* Warm grays for the two "assessment" characters (not gendered, so no orange / purple).
+     Tints of the shared --text-soft token, from lightest to darkest. */
+  --mh-warm-50: color-mix(in srgb, var(--text-soft) 8%, var(--paper));    /* paper face */
+  --mh-warm-100: color-mix(in srgb, var(--text-soft) 12%, var(--paper));  /* collar, pocket, grid ground */
+  --mh-warm-200: color-mix(in srgb, var(--text-soft) 20%, var(--paper));  /* title band, shirt */
+  --mh-warm-300: color-mix(in srgb, var(--text-soft) 30%, var(--paper));  /* grid lines */
+  --mh-warm-400: color-mix(in srgb, var(--text-soft) 45%, var(--paper));  /* title lines */
+  --mh-warm-600: color-mix(in srgb, var(--text-soft) 60%, var(--paper));  /* stethoscope tube */
+  --mh-warm-700: color-mix(in srgb, var(--text-soft) 70%, var(--paper));  /* stethoscope chest piece */
+  --mh-yes: #2f9e5b;           /* ✓  PTSD identified */
+  --mh-no: #d6342c;            /* ✕  PTSD not identified */
+
+  background: var(--paper);
+  color: var(--ink);
+}
+
+/* ---------- Text cards ---------- */
+
+/* ---------- Pinned tracks ---------- */
+.track {
+  --p: 0;
+  position: relative;
+}
+
+/* The shared stage pulls following content up with a negative bottom margin, which lets it
+   overhang its section by one screen. Here the stage keeps its own height and the scrolling
+   content is pulled up instead, so the pinned stage ends exactly with this scene. */
+.track .caseStage {
+  margin-bottom: 0;
+}
+.caseFlow {
+  margin-top: calc(-1 * var(--stage-h));
+}
+
+/* Scene height comes from content: lead + text step + runway (see PinnedScene.tsx). */
+.caseLead {
+  height: 65dvh;
+}
+.overlayNote {
+  margin-top: 12px;
+}
+
+/* ---------- Artboard fit ---------- */
+.fit {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.fit[data-ready] {
+  opacity: 1;
+}
+.board {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(var(--fit, 1));
+  transform-origin: center;
+}
+
+/* ---------- Scroll-bound reveal helper ----------
+   Per element set --s (start) and --d (duration) in track progress units. */
+.rv {
+  --t: clamp(0, calc((var(--p) - var(--s)) / var(--d)), 1);
+  opacity: var(--t);
+  transform: translateY(calc((1 - var(--t)) * 12px));
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- Animation 1: questionnaire ---------- */
+.abs {
+  position: absolute;
+  display: block;
+}
+
+/* Paper, back sheets and both hands move as one rigid group, so hands never drift. */
+.lift {
+  --t: clamp(0, calc((var(--p) - var(--s)) / var(--d)), 1);
+  --e: calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+  position: absolute;
+  inset: 0;
+  transform: translateY(calc((1 - var(--e)) * 110px));
+}
+
+.sheet {
+  position: absolute;
+  width: 600px;
+  height: 544px;
+  border: 1.5px solid var(--mh-ink); /* 2px x 0.74, like the other lines of this illustration */
+  border-radius: 6px;
+}
+.sheetBack {
+  background: var(--mh-paper-back);
+}
+.sheetMain {
+  left: 275px;
+  top: 120px;
+  background: var(--mh-paper);
+}
+
+.paperText {
+  position: absolute;
+  left: 275px;
+  top: 120px;
+  width: 600px;
+  height: 544px;
+  font-family: var(--font-sans);
+  color: var(--mh-ink);
+}
+.paperText > * {
+  position: absolute;
+}
+
+.qTitle {
+  left: 64px;
+  top: 64px;
+  width: 472px;
+  font-size: 24px;
+  line-height: 30px;
+  font-weight: 600;
+}
+.qSubtitle {
+  left: 64px;
+  top: 102px;
+  width: 472px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--text-soft);
+}
+.qItem {
+  left: 64px;
+  width: 472px;
+  display: flex;
+  gap: 14px;
+  font-size: 16px;
+  line-height: 24px;
+}
+.qItem svg {
+  flex: none;
+  margin-top: 2px;
+}
+.qRule {
+  left: 64px;
+  top: 418px;
+  width: 472px;
+  height: 1px;
+  background: var(--mh-rule);
+}
+.qNote {
+  left: 64px;
+  top: 439px;
+  width: 472px;
+  font-size: 14px;
+  line-height: 21px;
+  font-weight: 500;
+}
+.qSource {
+  left: 64px;
+  top: 472px;
+  width: 472px;
+  font-size: var(--fs-caption);
+  line-height: 16px;
+  color: var(--text-soft);
+}
+
+/* ---------- Illustration: one woman, judged twice ---------- */
+/* Arm lifted about the shoulder; the hand and sign turn back by the same angle about the hand,
+   so the sign stays upright and attached. */
+.arm {
+  --t: clamp(0, calc((var(--p) - var(--s)) / var(--d)), 1);
+  --e: calc(var(--t) * var(--t) * (3 - 2 * var(--t)));
+  transform-box: view-box;
+  transform-origin: var(--ox) var(--oy);
+  transform: rotate(calc(var(--e) * var(--deg)));
+}
+.armKeep {
+  transform-box: view-box;
+  transform-origin: var(--hx) var(--hy);
+  transform: rotate(calc(var(--e) * var(--deg) * -1));
+}
+
+/* Jointed arm (the clinician's green check). --t = raw progress; the upper arm leads (e1, first 65%),
+   the forearm follows (e2, from 25%). Rotations are nested: the forearm turns about the elbow inside the
+   upper arm's turn, so the hand travels on an arc. The wrist trails the forearm by 30% and straightens. */
+.jt {
+  --t: clamp(0, calc((var(--p) - var(--s)) / var(--d)), 1);
+  --q1: clamp(0, calc(var(--t) / 0.65), 1);
+  --q2: clamp(0, calc((var(--t) - 0.25) / 0.75), 1);
+  --e1: calc(var(--q1) * var(--q1) * (3 - 2 * var(--q1)));
+  --e2: calc(var(--q2) * var(--q2) * (3 - 2 * var(--q2)));
+  --u: calc(var(--e1) * var(--dU));
+  --f: calc(var(--e2) * var(--dF));
+}
+.jtUpper {
+  transform-box: view-box;
+  transform-origin: var(--sx) var(--sy);
+  transform: rotate(var(--u));
+}
+.jtFore {
+  transform-box: view-box;
+  transform-origin: var(--ex) var(--ey);
+  transform: rotate(var(--f));
+}
+.jtWrist {
+  transform-box: view-box;
+  transform-origin: var(--wx) var(--wy);
+  transform: rotate(calc(-1 * (var(--u) + var(--f)) + 0.3 * (var(--u) + var(--f)) * (1 - var(--e2))));
+}
+
+.svgBubble,
+.svgTag {
+  font-family: var(--font-sans);
+  fill: var(--ink);
+}
+.svgBubble {
+  font-size: 26px;
+  font-weight: 600;
+}
+.svgTag {
+  font-size: 23px;
+  font-weight: 600;
+}
+
+/* Text-first block: small illustration | text | small illustration. The block is pinned locally
+   (sticky) so it stays in the reading area while the signs go up, then it leaves with its track.
+   Track height = one stage + 200dvh of pinned scrolling. */
+.triTrack {
+  height: calc(100dvh - var(--header-h) + 200dvh);
+}
+.triStage {
+  position: sticky;
+  top: var(--header-h);
+  height: calc(100dvh - var(--header-h));
+  display: flex;
+  align-items: center;
+  padding-inline: var(--gutter);
+}
+.triptych {
+  position: relative;
+  isolation: isolate;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 660px) minmax(0, 1fr);
+  align-items: center;
+  column-gap: clamp(16px, 3vw, 48px);
+}
+.side {
+  display: flex;
+  justify-content: center;
+}
+.figure {
+  display: block;
+  width: clamp(190px, 19vw, 290px);
+  height: auto;
+  overflow: visible;
+}
+@media (max-width: 900px) {
+  .triptych {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 28px;
+    padding-block: 48px;
+  }
+}
+
+/* ---------- Animation 2: avatar chart ----------
+   Left column: WOMEN / MEN numbers next to their own group, legend below the men's numbers.
+   Right: the faces. Rows are in proportion (2fr : 5fr) so faces are the same size. Text keeps its
+   true size from the shared t-* levels. The source bar is the shared SourceNote, so 64px stay free. */
+.chart {
+  --left: clamp(220px, 16vw, 240px); /* just wide enough for the legend, so the visible margins stay even */
+  --gap: clamp(24px, 3.5vw, 56px);
+  --row-gap: clamp(10px, 2.2dvh, 26px);
+  /* Faces + labels block is drawn at --k of the available space (more air all round). Text keeps its size.
+     --rows0 = height available for the 7 face rows; those faces need 823 / (7 x 76) = 1.547 x that width. */
+  --k: 0.888;
+  --rows0: calc(100dvh - var(--header-h) - 24px - 64px - var(--row-gap));
+  --rows-h: calc(var(--rows0) * var(--k));
+  position: absolute;
+  inset: 0;
+  display: grid;
+  /* The right column is only as wide as the faces need, and the group is centered, so the margins
+     left and right of "labels + faces" are equal. */
+  grid-template-columns: var(--left) minmax(0, calc(min(calc(100% - var(--left) - var(--gap)), calc(var(--rows0) * 1.547)) * var(--k)));
+  justify-content: center;
+  grid-template-rows: minmax(0, 2fr) minmax(0, 5fr);
+  column-gap: var(--gap);
+  row-gap: var(--row-gap);
+  padding: calc(24px + var(--rows0) * (1 - var(--k)) / 2) var(--gutter) calc(64px + var(--rows0) * (1 - var(--k)) / 2);
+  color: var(--text-soft);
+}
+/* Label block: centered horizontally and vertically on the height of its own faces. */
+.statsCell {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  text-align: center;
+}
+.toneWomen {
+  color: var(--women-700);
+}
+.toneMen {
+  color: var(--men);
+}
+.pct {
+  font-size: var(--fs-h1); /* big number, taken from the shared type scale */
+  line-height: 1.05;
+  color: var(--ink);
+}
+.count {
+  color: var(--text-soft);
+}
+/* Men's block and the legend sit a little higher than the exact center / bottom of their row.
+   Bottom padding on a centered flex column lifts the label block by half of it (~36px at 900px);
+   the legend is lifted by its own offset. The women's block is not touched. */
+.statsCellMen {
+  padding-bottom: clamp(24px, 8dvh, 72px);
+}
+.statsCellMen .legend {
+  bottom: clamp(14px, 3dvh, 30px);
+}
+
+/* Legend: its own block at the bottom of the men's row, so it never moves the centered label. */
+.legend {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: max-content;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.legendItem {
+  display: grid;
+  grid-template-columns: 48px auto;
+  align-items: center;
+  column-gap: 12px;
+  text-align: left;
+  color: var(--ink);
+}
+.legendFace {
+  width: 48px;
+  height: auto;
+  overflow: visible;
+}
+.faces {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  overflow: visible;
+}
+
+/* One avatar. --r = how far it has changed (0 = vivid with tears and paper lines, 1 = faded, no tears,
+   paper lines replaced by the green badge). --g is the shared group progress, so every detected avatar
+   changes in the same short scroll window; --row only offsets each row by a hair. */
+.av {
+  --r: clamp(0, calc(var(--g) * 1.12 - var(--row) * 0.03), 1);
+  --b: var(--r);
+}
+/* Missed people stay vivid (--r = 0) but their paper still turns into a badge, at the same moment. */
+.avMissed {
+  --r: 0;
+  --b: clamp(0, calc(var(--g) * 1.12 - var(--row) * 0.03), 1);
+}
+.avMissedStatic {
+  --r: 0;
+  --b: 1;
+}
+.avFaded {
+  --r: 1;
+  --b: 1;
+}
+.mask {
+  fill: var(--mh-bg); /* opaque, so paper and badge never show through the head, ears or hair */
+}
+.head {
+  opacity: calc(1 - 0.55 * var(--r));
+}
+.tear {
+  opacity: clamp(0, calc(1 - 2 * var(--r)), 1);
+}
+.paperLines {
+  opacity: clamp(0, calc(1 - 2 * var(--b)), 1);
+}
+/* The badge is not faded with the face: it only fades in, to full color. */
+.badge {
+  opacity: clamp(0, calc(2 * var(--b) - 0.5), 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rv,
+  .lift {
+    transform: none;
+  }
+}
