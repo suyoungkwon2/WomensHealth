@@ -6,16 +6,20 @@ import styles from "./Header.module.css";
 
 /**
  * Scroll progress bar fixed to the top edge (replaces the old header bar).
- * It is split into segments — the intro and one per part — whose lengths match how long they are to scroll
+ * It is split into segments — the intro, one per part and the outro — whose lengths match how long they are to scroll
  * through, and fills from the left as the reader scrolls. Click or drag anywhere on it to jump to that point.
  * Hovering shows which segment the pointer is over. Keyboard: arrow keys move by one screen, Home / End jump.
  *
- * Segment starts are the part sections (`#physical`, `#mental`, `#funding`); the cards between parts and the
- * conclusion belong to the part before them.
+ * Segment starts are the part sections (`#physical`, `#mental`, `#funding`) and the conclusion (`#conclusion`, the
+ * Outro); the cards between parts belong to the part before them.
  */
 type Segment = { label: string; start: number; end: number };
 
-const SEGMENTS = [{ id: null, label: "Intro" }, ...PARTS.map((p) => ({ id: p.id as string, label: p.label }))];
+const SEGMENTS = [
+  { id: null, label: "Intro" },
+  ...PARTS.map((p) => ({ id: p.id as string | null, label: p.label })),
+  { id: "conclusion", label: "Outro" }, // starts at the closing text card ("Across blood tests, …")
+];
 
 export function Header() {
   const [segments, setSegments] = useState<Segment[]>([]);
