@@ -125,7 +125,13 @@ const FEMALE = LAYOUT.totals.find((t) => t.group === "female")!;
 const MALE = LAYOUT.totals.find((t) => t.group === "male")!;
 const GAP_BILLIONS = ((FEMALE.funding - MALE.funding) / 1000).toFixed(1); // "0.6"
 const MID_X = (FEMALE.x + MALE.x) / 2; // the middle between the two piles
-const MID_Y = (FEMALE.topY + MALE.topY) / 2; // halfway between the two pile tops
+const MID_Y = (FEMALE.topY + MALE.topY) / 2;
+/** Heights of the dashed lines: the male pile's top, then one line per coin ($100M) up to the female pile's top. */
+const GAP_LEVELS = Array.from(
+  { length: Math.round((MALE.topY - FEMALE.topY) / PITCH) + 1 },
+  (_, k) => MALE.topY - k * PITCH,
+);
+const GAP_PAD = 14; // the dashed lines stop this far from the piles // halfway between the two pile tops
 const CAMERA_ZOOM = 2.4;
 const CAMERA_TARGET = { x: MID_X, y: 300 }; // where that middle ends up on screen (upper part, clear of the text card)
 const CAMERA = `translate(${CAMERA_TARGET.x - CAMERA_ZOOM * MID_X}px, ${CAMERA_TARGET.y - CAMERA_ZOOM * MID_Y}px) scale(${CAMERA_ZOOM})`;
@@ -220,17 +226,16 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         ))}
       </g>
 
-      {/* Step 03-3: how much more the female pile holds than the male pile. A bracket in the middle
-          marks the difference between the two pile levels. */}
+      {/* Step 03-3: how much more the female pile holds than the male pile. The area between the two pile
+          tops is drawn as dashed lines, one at every coin level ($100M each), and the difference sits inside it. */}
       <g className={styles.show} data-on={on(gap)}>
-        <path
-          className={styles.gapBracket}
-          d={`M ${MID_X - 9} ${FEMALE.topY} H ${MID_X + 9} M ${MID_X} ${FEMALE.topY} V ${MALE.topY} M ${MID_X - 9} ${MALE.topY} H ${MID_X + 9}`}
-        />
-        <text className={styles.gapValue} x={MID_X} y={FEMALE.topY - 24} textAnchor="middle">
+        {GAP_LEVELS.map((y) => (
+          <line key={y} className={styles.gapLevel} x1={FEMALE.x + GAP_PAD} x2={MALE.x - GAP_PAD} y1={y} y2={y} />
+        ))}
+        <text className={styles.gapValue} x={MID_X} y={MID_Y} dy="0.35em" textAnchor="middle">
           +${GAP_BILLIONS}B
         </text>
-        <text className={styles.gapText} x={MID_X} y={MALE.topY + 36} textAnchor="middle">
+        <text className={styles.gapText} x={MID_X} y={MALE.topY + 30} textAnchor="middle">
           more for conditions that mostly affect women
         </text>
       </g>

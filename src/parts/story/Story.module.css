@@ -7,6 +7,13 @@
   background: var(--ink);
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.25s ease-out; /* smooths the steps of a mouse wheel */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tone {
+    transition: none;
+  }
 }
 
 /* Black pages (intro, the cards between parts, the conclusion). They are white like the rest: the black layer above
