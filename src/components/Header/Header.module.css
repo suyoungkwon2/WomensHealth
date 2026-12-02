@@ -16,12 +16,13 @@
   user-select: none;
 }
 
-/* solid strip in the page colour, so the gaps between the segments cover the text as well */
+/* solid strip in the page colour, exactly as tall as the bar, so the gaps between the segments cover the text as well
+   (taller, and it would show as a line under the bar when a card passes beneath it) */
 .root::before {
   content: "";
   position: absolute;
   inset: 0 0 auto 0;
-  height: 8px;
+  height: 4px;
   background: var(--bar-page);
 }
 
