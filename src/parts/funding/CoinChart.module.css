@@ -196,11 +196,6 @@
   font-size: 22px;
   font-weight: 600;
   fill: var(--women);
-  /* white outline so the dashed lines never cut through the number */
-  paint-order: stroke;
-  stroke: var(--paper);
-  stroke-width: 7px;
-  stroke-linejoin: round;
 }
 .gapText {
   font-size: 13px;
