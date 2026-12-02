@@ -1,0 +1,124 @@
+/* ---------- steps: scroll length and text card position ---------- */
+/* The graphic is the full-screen background; the card sits over its lower part,
+   above the source line. */
+/* Doubled selector so it wins over the shared Scrolly step (min-height: 100dvh, centered content). */
+.step.step {
+  display: block;
+  min-height: 0;
+  /* the steps lie over the stage: let clicks through to the DOI link in the footer */
+  pointer-events: none;
+}
+
+/* A step is `--run` screens of animation plus one screen. The card sits in that last screen,
+   so it reaches its reading position just as the animation completes (see timeline.ts). */
+.run {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: calc((1 + var(--run, 0)) * (100dvh - var(--header-h)));
+}
+.screen {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: calc(100dvh - var(--header-h));
+  padding-bottom: 68px;
+}
+
+.card {
+  width: min(900px, 100%);
+  pointer-events: auto;
+}
+
+.doi {
+  text-decoration: underline;
+  overflow-wrap: anywhere;
+}
+
+/* Phones: the citation in the footer wraps to several lines, so the card rests higher. */
+@media (max-width: 700px) {
+  .screen {
+    padding-bottom: 116px;
+  }
+}
+
+/* Closing text (veil): in the middle of the screen. */
+.screenCenter {
+  align-items: center;
+  padding-bottom: 0;
+}
+
+@media (min-width: 701px) {
+  .screenLow {
+    padding-bottom: 40px;
+  }
+  /* …but not onto a citation, which takes two lines */
+  .screenLow.cited {
+    padding-bottom: 60px;
+  }
+}
+
+/* First screen: the card rises in after the characters have arrived. */
+.introCard {
+  animation: cardIn 0.9s 1.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes cardIn {
+  from { opacity: 0; transform: translateY(70px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---------- stage ---------- */
+.svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Looping details (everything else on the stage follows the scroll position). */
+
+.pulse {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: pulse 1.1s ease-in-out infinite;
+}
+
+@keyframes pulse {
+  0%, 100% { transform: scale(1); }
+  50%      { transform: scale(1.18); }
+}
+
+/* Treatment marks (Treatment in PhysicalStage.tsx): fly to the tube, bounce off lightly, disappear.
+   Local color: the shared tokens have no green. */
+.treatment {
+  --treatment: #8fd6a4;
+}
+.doseDot {
+  fill: var(--treatment);
+}
+.dose {
+  animation: dose 2.4s ease-in-out infinite both;
+}
+/* reach the tube, spring back a little, shrink away */
+@keyframes dose {
+  0%        { transform: translate(var(--dx), var(--dy)) scale(0.7); opacity: 0; }
+  15%       { opacity: 1; }
+  64%       { transform: translate(0, 0) scale(1); opacity: 1; }
+  75%       { transform: translate(calc(var(--dx) * 0.16), calc(var(--dy) * 0.16)) scale(1.1); opacity: 0.85; }
+  88%, 100% { transform: translate(calc(var(--dx) * 0.08), calc(var(--dy) * 0.08)) scale(0.3); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulse, .introCard {
+    animation: none;
+  }
+  /* marks rest on their way to the tube */
+  .dose {
+    animation: none;
+    transform: translate(calc(var(--dx) * 0.4), calc(var(--dy) * 0.4));
+  }
+  /* no animations to scroll through */
+  .run {
+    min-height: calc(100dvh - var(--header-h));
+  }
+}

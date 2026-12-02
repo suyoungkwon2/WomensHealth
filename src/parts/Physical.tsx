@@ -1,43 +1,39 @@
 "use client";
 
-import {
-  ScrollySection,
-  ScrollyStage,
-  ScrollyStep,
-  SourceNote,
-  StageTitle,
-  TextOverlay,
-} from "@/components";
-import { PlaceholderGraphic } from "./PlaceholderGraphic";
+import type { CSSProperties } from "react";
+import { ScrollySection, ScrollyStage, ScrollyStep, TextOverlay } from "@/components";
+import { STEPS } from "./physical/data";
+import { PhysicalStage } from "./physical/PhysicalStage";
+import styles from "./physical/physical.module.css";
 
-/** Part: Physical. Owner edits ONLY this file (plus new files under src/parts/physical/). */
+/**
+ * Part 1 — Physical. One scroll step per story page (see STEPS in physical/data.ts).
+ * The stage reads the scroll position itself (physical/timeline.ts), so graphics and cards move together.
+ * Owner edits ONLY this file and files under src/parts/physical/.
+ */
 export function PhysicalPart() {
   return (
     <ScrollySection id="physical" part>
       <ScrollyStage>
-        {(step) => (
-          <>
-            <StageTitle>Physical</StageTitle>
-            <PlaceholderGraphic step={step} tone="women" />
-            <SourceNote>Source: placeholder citation.</SourceNote>
-          </>
-        )}
+        <PhysicalStage />
       </ScrollyStage>
-      <ScrollyStep>
-        <TextOverlay variant="dark" title="Physical — step 1">
-          <p>Placeholder copy. Replace with the real story text for this step.</p>
-        </TextOverlay>
-      </ScrollyStep>
-      <ScrollyStep>
-        <TextOverlay variant="light" title="Physical — step 2">
-          <p>The graphic behind this box changes as you scroll.</p>
-        </TextOverlay>
-      </ScrollyStep>
-      <ScrollyStep>
-        <TextOverlay variant="veil" title="Physical — step 3">
-          <p>Full-width veil variant.</p>
-        </TextOverlay>
-      </ScrollyStep>
+      {STEPS.map((s, i) => {
+        const card = i === 0 ? `${styles.card} ${styles.introCard}` : styles.card;
+        return (
+          <ScrollyStep key={i} className={styles.step}>
+            {/* room to scroll through the animation, then one screen that holds the card */}
+            <div className={styles.run} style={{ "--run": s.run } as CSSProperties}>
+              <div className={[styles.screen, s.low && styles.screenLow, s.source && styles.cited, s.variant === "veil" && styles.screenCenter].filter(Boolean).join(" ")}>
+                <div className={card}>
+                  <TextOverlay variant={s.variant} title={s.title}>
+                    <p>{s.body}</p>
+                  </TextOverlay>
+                </div>
+              </div>
+            </div>
+          </ScrollyStep>
+        );
+      })}
     </ScrollySection>
   );
 }
