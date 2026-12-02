@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { ScrollySection, ScrollyStep, TextOverlay } from "@/components";
 import { SITE_TITLE } from "@/lib/parts";
 import { StoryTone } from "./StoryTone";
+import { TitleArt } from "./TitleArt";
 import styles from "./Story.module.css";
 
 /**
@@ -54,14 +55,17 @@ function BlackPages({
   );
 }
 
-/** First screen: just the title and the authors. Artwork is added later. */
+/** First screen: the title over the artwork, then (scrolling) fade out, zoom into the shadow, black. */
 export function TitleScreen() {
   return (
     <>
       <StoryTone />
-      <section className={styles.title} aria-label="Title">
-        <h1 className={`t-display ${styles.titleText}`}>{SITE_TITLE}</h1>
-        <p className={`t-body ${styles.byline}`}>{BYLINE}</p>
+      <section className={styles.title} aria-label="Title" data-story-title>
+        <div className={styles.stage}>
+          <TitleArt />
+          <h1 className={styles.titleText}>{SITE_TITLE}</h1>
+          <p className={`t-body ${styles.byline}`}>{BYLINE}</p>
+        </div>
       </section>
     </>
   );
@@ -72,6 +76,7 @@ export function Intro() {
   return (
     <BlackPages
       id="intro"
+      fadeIn={false} // the zoom into the shadow already ends in black
       cards={[
         "Ladies, did you know the diagnosis and treatment you received might actually have been wrong, and that women haven’t been a priority in medical research for decades?",
         "When women and men receive the same care, can we expect the same results? Let’s begin with two patients arriving at an emergency room.",

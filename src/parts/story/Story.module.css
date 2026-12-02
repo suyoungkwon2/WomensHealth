@@ -37,26 +37,38 @@ div.onTop {
   background: var(--paper);
 }
 
-/* Title screen: one screen (under the fixed header) with the title in the middle and the authors at the bottom. */
+/* Title screen: a tall scroll section with a pinned stage. While the reader scrolls through it, the title fades out
+   and the artwork zooms into the shadow until the screen is black (see StoryTone, which sets `--title-o` and
+   `--zoom`); the Intro text then comes up on black. */
 .title {
   position: relative;
-  min-height: calc(100dvh - var(--header-h));
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding-inline: var(--gutter);
-  text-align: center;
+  height: 420dvh;
+  background: var(--paper);
 }
 
+.stage {
+  position: sticky;
+  top: 0;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+/* The visible title is drawn in the artwork; this heading is for screen readers. */
 .titleText {
-  max-width: 14em;
-  color: var(--ink);
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .byline {
   position: absolute;
   inset: auto var(--gutter) 40px var(--gutter);
-  color: var(--text-soft);
+  text-align: right;
+  color: var(--ink);
+  opacity: var(--title-o, 1);
 }
 
 /* Reference list at the very end: still the black page of the conclusion, white text. */

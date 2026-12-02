@@ -19,6 +19,15 @@ import styles from "./Story.module.css";
 const START = 1; // the fade starts when a zone's top edge is this far down the screen (1 = bottom edge) …
 const END = 0; //   … and is done when its bottom edge is this far down (0 = top edge).
 
+/** Title screen, as a share (0 – 1) of the scroll through its tall section. */
+const TITLE_FADE = [0.04, 0.22]; //  the title and byline fade out
+const TITLE_ZOOM = [0.12, 0.8]; //   the artwork zooms into the shadow …
+const ZOOM_MAX = 7; //               … up to this scale (it is black well before)
+const TITLE_BLACK = [0.7, 0.92]; //  the black layer takes over, so the Intro text sits on black
+
+const ramp = (p: number, [from, to]: number[]) => Math.min(1, Math.max(0, (p - from) / (to - from)));
+const smooth = (t: number) => t * t * (3 - 2 * t);
+
 export function StoryTone() {
   const layer = useRef<HTMLDivElement>(null);
 
@@ -29,6 +38,16 @@ export function StoryTone() {
       frame = 0;
       const vh = window.innerHeight;
       let tone = 0; // 0 = clear, 1 = black
+
+      // the title screen: fade out, zoom into the shadow, then black (stays black until the first fade-out zone)
+      const title = document.querySelector<HTMLElement>("[data-story-title]");
+      if (title) {
+        const r = title.getBoundingClientRect();
+        const p = Math.min(1, Math.max(0, -r.top / Math.max(1, r.height - vh)));
+        title.style.setProperty("--title-o", (1 - smooth(ramp(p, TITLE_FADE))).toFixed(3));
+        title.style.setProperty("--zoom", Math.pow(ZOOM_MAX, smooth(ramp(p, TITLE_ZOOM))).toFixed(3));
+        tone = smooth(ramp(p, TITLE_BLACK));
+      }
       for (const zone of document.querySelectorAll<HTMLElement>("[data-story-fade]")) {
         const r = zone.getBoundingClientRect();
         if (r.top > START * vh) break; // this zone is still ahead of the reader, so are the ones after it

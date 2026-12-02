@@ -1,0 +1,68 @@
+/* Title artwork. The stage is 16:9 like the Figma frame; the drawing covers the screen (slice). */
+.art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Zoom into the shadow: scale around a point well inside it (svg units). `--zoom` is set by StoryTone. */
+.zoom {
+  transform-box: view-box;
+  transform-origin: 900px 330px;
+  transform: scale(var(--zoom, 1));
+}
+
+.shadow {
+  fill: var(--ink);
+}
+
+.face {
+  fill: var(--gray-200);
+  stroke: var(--ink);
+  stroke-width: 2;
+}
+
+.top {
+  fill: var(--gray-400);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.side {
+  fill: url(#title-art-side);
+  stroke: var(--ink);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+
+.sideA {
+  stop-color: var(--gray-400);
+}
+
+.sideB {
+  stop-color: var(--gray-200);
+}
+
+.window {
+  fill: var(--ink);
+}
+
+.cross {
+  fill: color-mix(in srgb, var(--men-700) 55%, var(--men-300));
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+/* The title on the shadow: 72 svg units tall, like the Figma frame; fades out with `--title-o`. */
+.title {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  font-size: 72px;
+  letter-spacing: -0.02em;
+  fill: var(--paper);
+  opacity: var(--title-o, 1);
+}
