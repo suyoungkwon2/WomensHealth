@@ -20,6 +20,7 @@
   --f: 0;
   position: relative;
   flex-basis: 0;
+  min-width: 58px; /* wide enough for the name label of the shortest segment */
   height: 100%;
 }
 

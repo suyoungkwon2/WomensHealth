@@ -6,8 +6,8 @@ import styles from "./Header.module.css";
 
 /**
  * Scroll progress bar fixed to the top edge (replaces the old header bar).
- * It is split into segments — the intro, one per part and the outro — whose lengths match how long they are to scroll
- * through, and fills from the left as the reader scrolls. Click or drag anywhere on it to jump to that point.
+ * It is split into segments — the intro, one per part and the outro — whose widths follow how long they are to scroll
+ * through (but never less than the width of their name label), and fills from the left as the reader scrolls. Click or drag anywhere on it to jump to that point.
  * Hovering shows which segment the pointer is over. Keyboard: arrow keys move by one screen, Home / End jump.
  *
  * Segment starts are the part sections (`#physical`, `#mental`, `#funding`) and the conclusion (`#conclusion`, the
@@ -81,9 +81,19 @@ export function Header() {
     // instant: the graphics follow the scroll position, so there is nothing to animate through
     window.scrollTo({ top: Math.min(1, Math.max(0, fraction)) * max, behavior: "instant" });
   };
+  // Segments have a minimum width, so their widths are not exactly proportional to the scroll distance.
+  // Map the pointer to the segment under it, then to the position inside that segment's scroll range.
   const fractionAt = (clientX: number) => {
-    const r = root.current!.getBoundingClientRect();
-    return (clientX - r.left) / r.width;
+    for (let i = 0; i < segments.length; i++) {
+      const el = fills.current[i];
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (clientX <= r.right) {
+        const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width));
+        return segments[i].start + (segments[i].end - segments[i].start) * f;
+      }
+    }
+    return 1;
   };
 
   return (
