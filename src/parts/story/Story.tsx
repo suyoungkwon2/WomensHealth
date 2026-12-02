@@ -73,12 +73,12 @@ export function MentalToFunding() {
   );
 }
 
-/** Closing text: full-screen veil. */
+/** Closing text: dark card, like the intro and connecting cards. */
 export function Conclusion() {
   return (
     <ScrollySection id="conclusion" className={styles.plain}>
       <ScrollyStep>
-        <TextOverlay variant="veil">
+        <TextOverlay variant="dark">
           <p>
             Across blood tests, mental health screening, and research funding, assessing health broadly can cause
             important differences to be missed or hidden. However, highlighting those differences by interrogating the
