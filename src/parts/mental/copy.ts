@@ -58,10 +58,9 @@ export const CHART = {
     "Among veterans with clinically confirmed PTSD, the same screen missed a larger share of women.",
   legendMissed: "Missed by screening",
   legendDetected: "Detected by screening",
-  footer: "Bovin et al., 2021 · Veteran sample · Small female PTSD subgroup",
   // Counts from the team's story document (Bovin et al., 2021).
-  women: { label: "WOMEN", total: 18, missed: 6 },
-  men: { label: "MEN", total: 50, missed: 9 },
+  women: { label: "Women", total: 18, missed: 6 },
+  men: { label: "Men", total: 50, missed: 9 },
 };
 
 export const AHA = {

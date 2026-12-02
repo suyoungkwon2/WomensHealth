@@ -37,6 +37,8 @@ export function StoryTone() {
         tone = zone.dataset.storyFade === "in" ? eased : 1 - eased;
       }
       layer.current?.style.setProperty("opacity", tone.toFixed(3));
+      // the progress bar follows the same tone (dark bar on white pages, light bar on black ones)
+      document.documentElement.style.setProperty("--tone", tone.toFixed(3));
     };
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(update);
@@ -49,6 +51,7 @@ export function StoryTone() {
       window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", schedule);
       if (frame) cancelAnimationFrame(frame);
+      document.documentElement.style.removeProperty("--tone");
     };
   }, []);
 

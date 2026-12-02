@@ -80,6 +80,12 @@
   transform: translateY(calc((1 - var(--t)) * 12px));
 }
 
+/* The source line at the bottom of the questionnaire scene: hidden until the "How do experiences become a score?"
+   card arrives (--p falls back to 0, so it is also hidden before the scene's progress has been set). */
+.cite {
+  opacity: clamp(0, calc((var(--p, 0) - var(--s)) / var(--d)), 1);
+}
+
 .layer {
   position: absolute;
   inset: 0;

@@ -1,20 +1,32 @@
-/* A thin progress bar over the top edge of the page. The track is taller than the bar so it is easy to hit.
-   `difference` inverts the bar against the page: black fill on white pages, white fill on black pages. */
+/* A thin progress bar over the top edge of the page, above every other layer (text passing under it is covered).
+   The track is taller than the bar so it is easy to hit. Colours follow `--tone` (0 on white pages, 1 on black pages;
+   set by StoryTone, which is absent on pages without the story) so the bar stays visible on both. */
 .root {
+  --bar-page: color-mix(in srgb, var(--ink) calc(var(--tone, 0) * 100%), var(--paper));
+  --bar-fill: color-mix(in srgb, var(--paper) calc(var(--tone, 0) * 100%), var(--ink));
+  --bar-track: color-mix(in srgb, var(--gray-800) calc(var(--tone, 0) * 100%), var(--gray-200));
   position: fixed;
   inset: 0 0 auto 0;
-  z-index: 100;
+  z-index: 1000;
   height: 14px;
   display: flex;
   gap: 3px;
   cursor: pointer;
   touch-action: none;
   user-select: none;
-  mix-blend-mode: difference;
+}
+
+/* solid strip in the page colour, so the gaps between the segments cover the text as well */
+.root::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: 8px;
+  background: var(--bar-page);
 }
 
 .root:focus-visible {
-  outline: 2px solid var(--paper);
+  outline: 2px solid var(--bar-fill);
   outline-offset: -2px;
 }
 
@@ -37,11 +49,11 @@
 }
 
 .segment::before {
-  background: var(--gray-800); /* light gray on a white page, dark gray on a black one */
+  background: var(--bar-track);
 }
 
 .fill {
-  background: var(--paper); /* shows as black on white pages, white on black pages */
+  background: var(--bar-fill);
   transform-origin: left;
   transform: scaleX(var(--f));
 }
@@ -58,8 +70,8 @@
   left: 0;
   padding: 3px 8px;
   border-radius: 6px;
-  background: var(--paper); /* the name chip is the inverse of the page */
-  color: var(--ink);
+  background: var(--bar-fill); /* the name chip is the inverse of the page */
+  color: var(--bar-page);
   font-family: var(--font-sans);
   font-size: var(--fs-caption);
   line-height: 1.3;

@@ -1,7 +1,8 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
-import { TextOverlay } from "@/components";
+import { SourceNote, TextOverlay } from "@/components";
+import { BovinCitation } from "./BovinCitation";
 import { SpeechBubble } from "./SpeechBubble";
 import { CASE, INTERVIEW } from "./copy";
 import { useScrollProgress } from "./useScrollProgress";
@@ -386,6 +387,9 @@ export function InterviewCase() {
   return (
     <div ref={track} className={`${styles.track} ${styles.triTrack}`}>
       <div className={styles.triStage}>
+        <SourceNote>
+          <BovinCitation />
+        </SourceNote>
         <div className={styles.triptych}>
           <div className={styles.side}>
             <PaperFigure />

@@ -186,12 +186,11 @@
   /* step 03-3: zoom in on the tops of the two piles */
   transition: transform 1.2s cubic-bezier(0.25, 0.8, 0.25, 1);
 }
-/* dashed line at every coin level between the two pile tops */
+/* dashed line at the top of each pile */
 .gapLevel {
   stroke: var(--ink);
-  stroke-width: 0.7;
-  stroke-dasharray: 3 4;
-  opacity: 0.55;
+  stroke-width: 0.9;
+  stroke-dasharray: 4 4;
 }
 .gapValue {
   font-size: 22px;

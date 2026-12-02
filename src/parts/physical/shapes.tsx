@@ -89,8 +89,8 @@ export function StickerTube({
           <g transform="translate(-14 46)" style={{ color: ink }}>
             <Heart size={7} />
           </g>
-          <text x={-9} y={48.2} fontSize={5} letterSpacing={0.5} style={{ ...sans, fill: soft }}>
-            TROPONIN
+          <text x={-9} y={48.2} fontSize={5} style={{ ...sans, fill: soft }}>
+            Troponin
           </text>
           {[0, 20, 40, 60].map((t) => (
             <line key={t} x1={-3} x2={-0.5} y1={BAR.bottom - t * BAR_K} y2={BAR.bottom - t * BAR_K} stroke={soft} strokeWidth={0.5} />

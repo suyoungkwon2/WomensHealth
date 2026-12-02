@@ -126,11 +126,8 @@ const MALE = LAYOUT.totals.find((t) => t.group === "male")!;
 const GAP_BILLIONS = ((FEMALE.funding - MALE.funding) / 1000).toFixed(1); // "0.6"
 const MID_X = (FEMALE.x + MALE.x) / 2; // the middle between the two piles
 const MID_Y = (FEMALE.topY + MALE.topY) / 2;
-/** Heights of the dashed lines: the male pile's top, then one line per coin ($100M) up to the female pile's top. */
-const GAP_LEVELS = Array.from(
-  { length: Math.round((MALE.topY - FEMALE.topY) / PITCH) + 1 },
-  (_, k) => MALE.topY - k * PITCH,
-);
+/** One dashed line at the top of each pile; the difference is the area between them. */
+const GAP_LEVELS = [FEMALE.topY, MALE.topY];
 const GAP_PAD = 14; // the dashed lines stop this far from the piles // halfway between the two pile tops
 const CAMERA_ZOOM = 2.4;
 const CAMERA_TARGET = { x: MID_X, y: 300 }; // where that middle ends up on screen (upper part, clear of the text card)
@@ -226,8 +223,8 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         ))}
       </g>
 
-      {/* Step 03-3: how much more the female pile holds than the male pile. The area between the two pile
-          tops is drawn as dashed lines, one at every coin level ($100M each), and the difference sits inside it. */}
+      {/* Step 03-3: how much more the female pile holds than the male pile. A dashed line marks the top of each
+          pile and the difference sits in the area between them. */}
       <g className={styles.show} data-on={on(gap)}>
         {GAP_LEVELS.map((y) => (
           <line key={y} className={styles.gapLevel} x1={FEMALE.x + GAP_PAD} x2={MALE.x - GAP_PAD} y1={y} y2={y} />

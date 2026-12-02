@@ -6,4 +6,8 @@
   text-align: right;
   font-size: var(--fs-small);
   color: var(--text-soft);
+  /* always one line (no links, no wrapping) */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

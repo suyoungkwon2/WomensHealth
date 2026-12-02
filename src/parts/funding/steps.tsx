@@ -62,11 +62,7 @@ export type FundingStep = {
 const MIRIN_SOURCE = (
   <>
     Mirin, Arthur A. “Gender Disparity in the Funding of Diseases by the U.S. National Institutes
-    of Health.” <em>Journal of Women’s Health</em>, vol. 30, no. 7, 2021, pp. 956–963,{" "}
-    <a href="https://doi.org/10.1089/jwh.2020.8682" target="_blank" rel="noopener noreferrer">
-      https://doi.org/10.1089/jwh.2020.8682
-    </a>
-    .
+    of Health.” <em>Journal of Women’s Health</em>, vol. 30, no. 7, 2021, pp. 956–963.
   </>
 );
 

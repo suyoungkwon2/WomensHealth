@@ -2,6 +2,7 @@
 
 import type { CSSProperties } from "react";
 import { SourceNote } from "@/components";
+import { BovinCitation } from "./BovinCitation";
 import { CHART, RESULT } from "./copy";
 import {
   MAN_HEAD,
@@ -232,7 +233,9 @@ export function PtsdChart() {
         />
 
         {/* Shared narrow source bar: only the source */}
-        <SourceNote>{CHART.footer}</SourceNote>
+        <SourceNote>
+          <BovinCitation />
+        </SourceNote>
       </div>
     </PinnedScene>
   );

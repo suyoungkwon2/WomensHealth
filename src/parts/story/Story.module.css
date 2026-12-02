@@ -87,8 +87,14 @@ div.onTop {
 
 .list li {
   padding-top: 16px;
-  border-top: 1px solid var(--gray-800);
+  border-top: 1px solid color-mix(in srgb, var(--gray-800) 45%, transparent); /* quiet on the black page */
   overflow-wrap: anywhere;
+}
+
+/* no divider right under the heading */
+.list li:first-child {
+  padding-top: 0;
+  border-top: 0;
 }
 
 .list a {

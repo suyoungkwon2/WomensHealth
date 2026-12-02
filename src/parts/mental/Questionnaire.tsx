@@ -1,6 +1,8 @@
 "use client";
 
 import type { CSSProperties } from "react";
+import { SourceNote } from "@/components";
+import { BovinCitation } from "./BovinCitation";
 import { FitBoard } from "./FitBoard";
 import { BUBBLE, INTRO, QUESTIONNAIRE as Q, SCORE } from "./copy";
 import { FEMALE_BUST, FEMALE_HAND_D, MALE_BUST, MALE_HAND_D } from "./avatarAssets";
@@ -30,6 +32,8 @@ const tl = sceneTimeline(2200, 4195, 2);
 const { at, span, px } = tl;
 const T = {
   bubbles: { s: px(1000), d: px(400) },
+  // the source line at the bottom comes in as the "How do experiences become a score?" card arrives
+  cite: { s: px(650), d: px(250) },
   raise: { s: at(0.02), d: span(0.24) },
   title: { s: at(0.29), d: span(0.05) },
   subtitle: { s: at(0.31), d: span(0.05) },
@@ -172,6 +176,11 @@ export function Questionnaire() {
             </div>
           </div>
         </FitBoard>
+        <div className={styles.cite} style={vars({ "--s": T.cite.s, "--d": T.cite.d })}>
+          <SourceNote>
+            <BovinCitation />
+          </SourceNote>
+        </div>
     </PinnedScene>
   );
 }

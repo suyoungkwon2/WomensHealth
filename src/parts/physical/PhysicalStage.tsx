@@ -263,8 +263,8 @@ export function PhysicalStage() {
       >
         {/* ---------- scene 1: the emergency room ---------- */}
         <g opacity={erText}>
-          <text x={CX} y={140} fontSize={28} letterSpacing={9} textAnchor="middle" fill="var(--text-soft)" style={sans}>
-            EMERGENCY ROOM
+          <text x={CX} y={140} fontSize={28} letterSpacing={2} textAnchor="middle" fill="var(--text-soft)" style={sans}>
+            Emergency room
           </text>
         </g>
 
@@ -306,20 +306,20 @@ export function PhysicalStage() {
             <g transform={`translate(${CX - 92} ${lineY - 56})`} style={{ color: "#c4161c" }}>
               <Heart size={26} />
             </g>
-            <text x={CX - 70} y={lineY - 47} fontSize={20} fontWeight={700} letterSpacing={1} fill="#c4161c" style={sans}>
-              HEART ATTACK
+            <text x={CX - 70} y={lineY - 47} fontSize={20} fontWeight={700} fill="#c4161c" style={sans}>
+              Heart attack
             </text>
-            <text x={CX} y={lineY + 52} fontSize={20} fontWeight={700} letterSpacing={1} textAnchor="middle" fill="var(--text-soft)" style={sans}>
-              NO HEART ATTACK
+            <text x={CX} y={lineY + 52} fontSize={20} fontWeight={700} textAnchor="middle" fill="var(--text-soft)" style={sans}>
+              No heart attack
             </text>
           </g>
           <g opacity={badges}>
-            <Badge x={CX - size.dx} y={tubeTop - 30} text="ABOVE 40 · HIGH RISK" solid width={200} />
-            <Badge x={CX + size.dx} y={tubeTop - 30} text="BELOW 40" width={200} />
+            <Badge x={CX - size.dx} y={tubeTop - 30} text="Above 40 · high risk" solid width={200} />
+            <Badge x={CX + size.dx} y={tubeTop - 30} text="Below 40" width={200} />
           </g>
           <g opacity={flagged}>
-            <Badge x={CX - dx} y={tubeTop - 30} text={`ABOVE ${THRESHOLD.men} · HIGH RISK`} solid width={200} />
-            <Badge x={CX + dx} y={tubeTop - 30} text={`ABOVE ${THRESHOLD.women} · HIGH RISK`} solid width={200} />
+            <Badge x={CX - dx} y={tubeTop - 30} text={`Above ${THRESHOLD.men} · high risk`} solid width={200} />
+            <Badge x={CX + dx} y={tubeTop - 30} text={`Above ${THRESHOLD.women} · high risk`} solid width={200} />
           </g>
         </g>
 
@@ -405,11 +405,7 @@ export function PhysicalStage() {
       </svg>
       {source && (
         <SourceNote>
-          {source.authors} “{source.title}.” <em>{source.journal}</em>, {source.issue},{" "}
-          <a className={styles.doi} href={`https://doi.org/${source.doi}`} target="_blank" rel="noopener noreferrer">
-            https://doi.org/{source.doi}
-          </a>
-          .
+          {source.authors} “{source.title}.” <em>{source.journal}</em>, {source.issue}.
         </SourceNote>
       )}
     </>
@@ -504,7 +500,7 @@ function Badge({ x, y, text, solid, width = 124 }: { x: number; y: number; text:
   return (
     <g transform={`translate(${x} ${y})`}>
       <rect x={-width / 2} y={-20} width={width} height={30} rx={15} fill={solid ? "var(--ink)" : "#fff"} stroke="var(--ink)" strokeWidth={SW} />
-      <text x={0} y={0} fontSize={13} letterSpacing={1} textAnchor="middle" fill={solid ? "#fff" : "var(--ink)"} style={sans}>
+      <text x={0} y={0} fontSize={13} textAnchor="middle" fill={solid ? "#fff" : "var(--ink)"} style={sans}>
         {text}
       </text>
     </g>
@@ -594,8 +590,8 @@ function BeforeAfterChart({ zoom, grow, percent, narrow }: { zoom: number; grow:
   const line = SW / k; // outlines keep their thickness in the close-up
   const closer = BA_ZOOM.closer * zoom;
   const groups = [
-    { name: "MEN", cx: 560 + closer, color: MEN, mid: "var(--men-300)", light: "var(--men-100)", d: IDENTIFIED.men },
-    { name: "WOMEN", cx: 1040 - closer, color: WOMEN, mid: "var(--women-300)", light: "var(--women-100)", d: IDENTIFIED.women },
+    { name: "Men", cx: 560 + closer, color: MEN, mid: "var(--men-300)", light: "var(--men-100)", d: IDENTIFIED.men },
+    { name: "Women", cx: 1040 - closer, color: WOMEN, mid: "var(--women-300)", light: "var(--women-100)", d: IDENTIFIED.women },
   ];
   // both group labels sit at the same height, above the taller (men’s) bars
   const pctY = BA.base - IDENTIFIED.men.after * BA.k - 40;
@@ -642,7 +638,7 @@ function BeforeAfterChart({ zoom, grow, percent, narrow }: { zoom: number; grow:
                   +{Math.round((g.d.after / g.d.before - 1) * 100)}%
                 </text>
               </g>
-              <text x={g.cx} y={pctY - 36} fontSize={15} fontWeight={700} letterSpacing={2} textAnchor="middle" fill="var(--ink)" style={sans}>
+              <text x={g.cx} y={pctY - 36} fontSize={15} fontWeight={700} textAnchor="middle" fill="var(--ink)" style={sans}>
                 {g.name}
               </text>
             </g>
