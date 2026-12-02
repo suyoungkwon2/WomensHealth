@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { ScrollySection, ScrollyStep, TextOverlay } from "@/components";
 import { SITE_TITLE } from "@/lib/parts";
+import { StoryTone } from "./StoryTone";
 import styles from "./Story.module.css";
 
 /**
@@ -12,14 +13,16 @@ import styles from "./Story.module.css";
 const BYLINE = "by Mel Kwon, Doris Wang and Sujin Han";
 
 /**
- * The black pages. Colour changes gradually: a white → black strip leads in and a black → white strip leads out,
- * each about half a screen tall (a plain CSS gradient, so it follows the scroll and plays backwards by itself).
- * The strips sit outside the section on purpose, so the section starts exactly at its first text
+ * The black pages. The whole screen fades to black gradually (see StoryTone): a "fade zone" of half a screen
+ * sits before each black page (to black) and after it (back to clear). The zones are empty and opaque, which also
+ * hides the pinned graphic of the part before (it hangs about a screen past its section). They sit outside the
+ * section on purpose, so the section starts exactly at its first text
  * (the header progress bar uses `#conclusion` as the start of the Outro).
- * They are opaque and above the pinned graphic of the part before, which hangs about a screen past its section.
  */
 function Fade({ direction }: { direction: "in" | "out" }) {
-  return <div className={direction === "in" ? styles.fadeIn : styles.fadeOut} aria-hidden="true" />;
+  return (
+    <div className={direction === "in" ? styles.fadeIn : styles.fadeOut} data-story-fade={direction} aria-hidden="true" />
+  );
 }
 
 /** One black page per text: white text on black, one screen each. */
@@ -39,7 +42,7 @@ function BlackPages({
       {fadeIn && <Fade direction="in" />}
       <ScrollySection id={id} className={styles.black}>
         {cards.map((text) => (
-          <ScrollyStep key={text}>
+          <ScrollyStep key={text} className={styles.onTop}>
             <TextOverlay variant="darkveil">
               <p>{text}</p>
             </TextOverlay>
@@ -54,10 +57,13 @@ function BlackPages({
 /** First screen: just the title and the authors. Artwork is added later. */
 export function TitleScreen() {
   return (
-    <section className={styles.title} aria-label="Title">
-      <h1 className={`t-display ${styles.titleText}`}>{SITE_TITLE}</h1>
-      <p className={`t-body ${styles.byline}`}>{BYLINE}</p>
-    </section>
+    <>
+      <StoryTone />
+      <section className={styles.title} aria-label="Title">
+        <h1 className={`t-display ${styles.titleText}`}>{SITE_TITLE}</h1>
+        <p className={`t-body ${styles.byline}`}>{BYLINE}</p>
+      </section>
+    </>
   );
 }
 

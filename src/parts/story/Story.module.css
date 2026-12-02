@@ -1,26 +1,33 @@
-/* Black pages (intro, the cards between parts, the conclusion). Above the pinned graphic of the part before,
-   which hangs about one screen past the end of its section. */
-.black {
-  position: relative;
-  z-index: 2;
+/* The black layer over the whole screen (opacity set by StoryTone from the scroll position). It lies above the parts
+   and the story sections (z-index 0 – 1) and below the progress bar (100). */
+.tone {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
   background: var(--ink);
-  color: var(--paper);
+  opacity: 0;
+  pointer-events: none;
 }
 
-/* The colour changes gradually over about half a screen: white → black before a black page, black → white after. */
+/* Black pages (intro, the cards between parts, the conclusion). They are white like the rest: the black layer above
+   turns them black. They are opaque and come after the part before them in the page, so they hide that part's pinned
+   graphic, which hangs about one screen past the end of its section. */
+.black {
+  position: relative;
+  background: var(--paper);
+}
+
+/* Text of a black page: above the black layer, so it stays white. (`div.` beats the shared `.step` rule.) */
+div.onTop {
+  z-index: 60;
+}
+
+/* Empty zones in which the screen fades (clear → black before a black page, black → clear after it). */
 .fadeIn,
 .fadeOut {
   position: relative;
-  z-index: 2;
   height: 60dvh;
-}
-
-.fadeIn {
-  background: linear-gradient(var(--paper), var(--ink));
-}
-
-.fadeOut {
-  background: linear-gradient(var(--ink), var(--paper));
+  background: var(--paper);
 }
 
 /* Title screen: one screen (under the fixed header) with the title in the middle and the authors at the bottom. */
@@ -47,14 +54,15 @@
 
 /* Reference list at the very end: still the black page of the conclusion, white text. */
 .references {
-  position: relative;
-  z-index: 2;
+  position: relative; /* no z-index: that would keep the text below the black layer */
   padding: 18dvh var(--gutter) 14dvh;
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--paper); /* turned black by the layer above */
 }
 
 .referencesInner {
+  position: relative;
+  z-index: 60; /* above the black layer, so the text stays white */
+  color: var(--paper);
   width: min(759px, 100%);
   margin-inline: auto;
   display: flex;
