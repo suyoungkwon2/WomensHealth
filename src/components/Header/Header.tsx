@@ -1,57 +1,129 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { PARTS, SITE_TITLE, type PartId } from "@/lib/parts";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { PARTS } from "@/lib/parts";
 import styles from "./Header.module.css";
 
 /**
- * Fixed top header. Nav links jump to the section with the matching id
- * (`<section id="physical" data-part>` …) and the current part is shown bold.
+ * Scroll progress bar fixed to the top edge (replaces the old header bar).
+ * It is split into segments — the intro and one per part — whose lengths match how long they are to scroll
+ * through, and fills from the left as the reader scrolls. Click or drag anywhere on it to jump to that point.
+ * Hovering shows which segment the pointer is over. Keyboard: arrow keys move by one screen, Home / End jump.
+ *
+ * Segment starts are the part sections (`#physical`, `#mental`, `#funding`); the cards between parts and the
+ * conclusion belong to the part before them.
  */
+type Segment = { label: string; start: number; end: number };
+
+const SEGMENTS = [{ id: null, label: "Intro" }, ...PARTS.map((p) => ({ id: p.id as string, label: p.label }))];
+
 export function Header() {
-  const [active, setActive] = useState<PartId | null>(null);
+  const [segments, setSegments] = useState<Segment[]>([]);
+  const fills = useRef<(HTMLElement | null)[]>([]);
+  const root = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const progress = useRef(0);
 
-  useEffect(() => {
-    const sections = PARTS.map((p) => document.getElementById(p.id)).filter(
-      (el): el is HTMLElement => el !== null,
-    );
-    if (sections.length === 0) return;
-
-    // A part is "active" while it crosses the horizontal line 40% down the viewport.
-    const io = new IntersectionObserver(
-      (entries) => {
-        for (const e of entries) {
-          const id = e.target.id as PartId;
-          // leaving a part clears it, so the story text between the parts highlights nothing
-          if (e.isIntersecting) setActive(id);
-          else setActive((cur) => (cur === id ? null : cur));
-        }
-      },
-      { rootMargin: "-40% 0px -60% 0px" },
-    );
-    sections.forEach((s) => io.observe(s));
-    return () => io.disconnect();
+  // measure where each segment starts, as a fraction of the total scroll distance
+  const measure = useCallback(() => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max <= 0) return;
+    const starts = SEGMENTS.map((s) => {
+      if (!s.id) return 0;
+      const el = document.getElementById(s.id);
+      return el ? Math.min(1, (el.getBoundingClientRect().top + window.scrollY) / max) : 1;
+    });
+    setSegments(SEGMENTS.map((s, i) => ({ label: s.label, start: starts[i], end: starts[i + 1] ?? 1 })));
   }, []);
 
+  // fill each segment according to the scroll position (written straight to the DOM, no re-render)
+  const paint = useCallback(() => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const p = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
+    progress.current = p;
+    root.current?.setAttribute("aria-valuenow", String(Math.round(p * 100)));
+    segments.forEach((s, i) => {
+      const f = s.end > s.start ? Math.min(1, Math.max(0, (p - s.start) / (s.end - s.start))) : 0;
+      fills.current[i]?.style.setProperty("--f", f.toFixed(4));
+    });
+  }, [segments]);
+
+  useEffect(() => {
+    // the observer reports once right after it starts, which does the first measurement
+    const ro = new ResizeObserver(measure);
+    ro.observe(document.body);
+    window.addEventListener("resize", measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [measure]);
+
+  useEffect(() => {
+    paint();
+    let frame = 0;
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(() => ((frame = 0), paint()));
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, [paint]);
+
+  const jumpTo = (fraction: number) => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    // instant: the graphics follow the scroll position, so there is nothing to animate through
+    window.scrollTo({ top: Math.min(1, Math.max(0, fraction)) * max, behavior: "instant" });
+  };
+  const fractionAt = (clientX: number) => {
+    const r = root.current!.getBoundingClientRect();
+    return (clientX - r.left) / r.width;
+  };
+
   return (
-    <header className={styles.header}>
-      <div className={styles.inner}>
-        <a href="#top" className={styles.brand}>
-          {SITE_TITLE}
-        </a>
-        <nav aria-label="Parts" className={styles.nav}>
-          {PARTS.map((p) => (
-            <a
-              key={p.id}
-              href={`#${p.id}`}
-              className={styles.link}
-              aria-current={active === p.id ? "true" : undefined}
-            >
-              {p.label}
-            </a>
-          ))}
-        </nav>
-      </div>
-    </header>
+    <div
+      ref={root}
+      className={styles.root}
+      role="slider"
+      tabIndex={0}
+      aria-label="Scroll progress. Click or drag to jump to another point in the story."
+      aria-valuemin={0}
+      aria-valuemax={100}
+      aria-valuenow={0}
+      onPointerDown={(e) => {
+        dragging.current = true;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        jumpTo(fractionAt(e.clientX));
+      }}
+      onPointerMove={(e) => dragging.current && jumpTo(fractionAt(e.clientX))}
+      onPointerUp={() => (dragging.current = false)}
+      onPointerCancel={() => (dragging.current = false)}
+      onKeyDown={(e) => {
+        const step = window.innerHeight;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") window.scrollBy({ top: step, behavior: "instant" });
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") window.scrollBy({ top: -step, behavior: "instant" });
+        else if (e.key === "Home") window.scrollTo({ top: 0, behavior: "instant" });
+        else if (e.key === "End") window.scrollTo({ top: max, behavior: "instant" });
+        else return;
+        e.preventDefault();
+      }}
+    >
+      {segments.map((s, i) => (
+        <div
+          key={s.label}
+          className={styles.segment}
+          style={{ flexGrow: Math.max(s.end - s.start, 0.0001) }}
+          ref={(el) => {
+            fills.current[i] = el;
+          }}
+        >
+          <span className={styles.fill} />
+          <span className={styles.label}>{s.label}</span>
+        </div>
+      ))}
+    </div>
   );
 }

@@ -58,7 +58,7 @@
   --ls-label: 1px;
 
   /* Layout */
-  --header-h: 55px;
+  --header-h: 0px; /* no header bar any more: the progress bar floats over the top edge */
   --gutter: clamp(16px, 2vw, 33px);
   --radius-card: 32px;
   --overlay-max: 759px;

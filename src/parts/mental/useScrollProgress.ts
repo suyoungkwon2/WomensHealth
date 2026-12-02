@@ -17,8 +17,8 @@ export function useScrollProgress(ref: RefObject<HTMLElement | null>) {
     let frame = 0;
     const update = () => {
       frame = 0;
-      const header =
-        parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h")) || 55;
+      const value = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--header-h"));
+      const header = Number.isNaN(value) ? 55 : value; // 0 is a valid height (the header is only a progress bar)
       const rect = el.getBoundingClientRect();
       const travel = rect.height - (window.innerHeight - header);
       const p = travel > 0 ? (header - rect.top) / travel : 0;
