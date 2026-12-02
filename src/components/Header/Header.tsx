@@ -21,7 +21,10 @@ export function Header() {
     const io = new IntersectionObserver(
       (entries) => {
         for (const e of entries) {
-          if (e.isIntersecting) setActive(e.target.id as PartId);
+          const id = e.target.id as PartId;
+          // leaving a part clears it, so the story text between the parts highlights nothing
+          if (e.isIntersecting) setActive(id);
+          else setActive((cur) => (cur === id ? null : cur));
         }
       },
       { rootMargin: "-40% 0px -60% 0px" },

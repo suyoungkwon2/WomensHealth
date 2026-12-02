@@ -1,0 +1,64 @@
+/* The pinned graphic of the part before hangs about one screen past the end of its section, so a story section
+   that follows must cover it: opaque white, above the graphic. */
+.plain {
+  position: relative;
+  z-index: 2;
+  background: var(--paper);
+}
+
+/* Title screen: one screen (under the fixed header) with the title in the middle and the authors at the bottom. */
+.title {
+  position: relative;
+  min-height: calc(100dvh - var(--header-h));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding-inline: var(--gutter);
+  text-align: center;
+}
+
+.titleText {
+  max-width: 14em;
+  color: var(--ink);
+}
+
+.byline {
+  position: absolute;
+  inset: auto var(--gutter) 40px var(--gutter);
+  color: var(--text-soft);
+}
+
+/* Reference list at the very end. */
+.references {
+  padding: 18dvh var(--gutter) 14dvh;
+  background: var(--paper);
+  color: var(--ink);
+}
+
+.referencesInner {
+  width: min(759px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.list {
+  list-style: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.list li {
+  padding-top: 16px;
+  border-top: 1px solid var(--gray-200);
+  overflow-wrap: anywhere;
+}
+
+.list a {
+  color: var(--text-soft);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
