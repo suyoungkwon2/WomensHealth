@@ -66,6 +66,9 @@ div.onTop {
 .byline {
   position: absolute;
   inset: auto var(--gutter) 40px var(--gutter);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
   text-align: right;
   color: var(--ink);
   opacity: var(--title-o, 1);

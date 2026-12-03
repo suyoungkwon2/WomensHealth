@@ -64,7 +64,10 @@ export function TitleScreen() {
         <div className={styles.stage}>
           <TitleArt />
           <h1 className={styles.titleText}>{SITE_TITLE}</h1>
-          <p className={`t-body ${styles.byline}`}>{BYLINE}</p>
+          <div className={styles.byline}>
+            <p className="t-body">{BYLINE}</p>
+            <p className="t-caption">© 2026</p>
+          </div>
         </div>
       </section>
     </>
