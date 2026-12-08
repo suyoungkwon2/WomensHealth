@@ -1,6 +1,10 @@
 .root {
-  position: absolute;
+  /* fixed to the viewport, so it never scrolls; shown only while its scene is pinned (see SourceNote.tsx) */
+  position: fixed;
   inset: auto var(--gutter) 12px var(--gutter);
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 0.35s ease;
   padding-top: 10px;
   border-top: 1px solid var(--line);
   text-align: right;
@@ -10,4 +14,14 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.root[data-shown] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root {
+    transition: none;
+  }
 }

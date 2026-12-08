@@ -166,10 +166,6 @@
   font-weight: 600;
   fill: var(--ink);
 }
-.explainText {
-  font-size: 18px;
-  fill: var(--text-soft);
-}
 .arrow {
   stroke: var(--ink);
   stroke-width: 1.4;

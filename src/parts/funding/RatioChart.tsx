@@ -38,8 +38,7 @@ export type RatioView = "all" | "focus" | "zoom";
 
 // ---- explanation of the benchmark (before the circles are drawn) ----
 const EXPLAIN_X = (CHART1.left + CHART1.right) / 2;
-const EXPLAIN_UP_X = 900;
-const EXPLAIN_DOWN_X = 520;
+const EXPLAIN_ARROW_X = 900; // both arrows (and their labels) share one x, so the two labels line up
 
 const SORTED = [...CONDITIONS].sort((a, b) => b.funding2019MillionUSD - a.funding2019MillionUSD);
 const COLORED_COUNT = SORTED.filter((c) => c.category !== "gender-neutral").length; // 42
@@ -112,10 +111,19 @@ const ARIA_ZOOM = `Zoomed in on the lowest ratios, on an axis from 0 to 1.2. ${h
  * Circles start on the benchmark line and slide to their own ratio when the chart becomes active.
  * `view` then changes what is shown (see above); every change is a CSS transition.
  */
-export function RatioChart({ active, view = "all", explain = false }: { active: boolean; view?: RatioView; explain?: boolean }) {
+export function RatioChart({
+  active,
+  view = "all",
+  explain = null,
+}: {
+  active: boolean;
+  view?: RatioView;
+  /** Before any circle is drawn: 0 = axis only, 1 = benchmark explained, 2 = + overfunded, 3 = + underfunded. null = circles. */
+  explain?: number | null;
+}) {
   const focus = view !== "all";
-  // `explain`: before any circle is drawn, the chart shows only the axis and what the benchmark line means
-  const dots = active && !explain;
+  const explaining = explain !== null;
+  const dots = active && !explaining;
   const zoom = view === "zoom";
   const ticks = Array.from({ length: MAX / 2 }, (_, k) => (k + 1) * 2); // 2 … 18 (0 is drawn separately)
   const off = (cond: boolean) => (cond ? true : undefined);
@@ -217,7 +225,7 @@ export function RatioChart({ active, view = "all", explain = false }: { active: 
           style={
             {
               transform: `translate(${(zoom ? xZoom(r.xFocus) : focus ? r.xFocus : r.x).toFixed(2)}px, ${BASE + 10}px) rotate(-90deg) scale(${zoom ? 1.1 : 1})`,
-              opacity: explain || (focus && !r.colored) ? 0 : 1,
+              opacity: explaining || (focus && !r.colored) ? 0 : 1,
               ["--td" as string]: view === "focus" ? "250ms" : "0ms",
             } as CSSProperties
           }
@@ -247,27 +255,27 @@ export function RatioChart({ active, view = "all", explain = false }: { active: 
         })}
       </g>
 
-      {/* What the benchmark means, shown before any circle is drawn (step 03-6): 1 = funding matches the estimate
-          from the disease's burden, above = overfunded, below = underfunded */}
-      <g className={styles.swap} data-off={off(!explain)} aria-hidden="true">
-        <line className={styles.benchmarkHi} x1={CHART1.left} x2={CHART1.right} y1={Y1} y2={Y1} />
-        <text className={styles.explainOne} x={EXPLAIN_X} y={Y1 - 22} textAnchor="middle">
-          1 = funding matches what its disease burden calls for
-        </text>
-        <line className={styles.arrow} x1={EXPLAIN_UP_X} x2={EXPLAIN_UP_X} y1={Y1 - 58} y2={Y1 - 170} markerEnd="url(#ratio-arrow)" />
-        <text className={styles.explainHead} x={EXPLAIN_UP_X + 20} y={Y1 - 150}>
-          Above 1 · overfunded
-        </text>
-        <text className={styles.explainText} x={EXPLAIN_UP_X + 20} y={Y1 - 124}>
-          more money than its burden would predict
-        </text>
-        <line className={styles.arrow} x1={EXPLAIN_DOWN_X} x2={EXPLAIN_DOWN_X} y1={Y1 + 6} y2={BASE + 36} markerEnd="url(#ratio-arrow)" />
-        <text className={styles.explainHead} x={EXPLAIN_DOWN_X + 20} y={BASE + 40}>
-          Below 1 · underfunded
-        </text>
-        <text className={styles.explainText} x={EXPLAIN_DOWN_X + 20} y={BASE + 66}>
-          less money than its burden would predict
-        </text>
+      {/* What the benchmark means, one part per step before any circle is drawn (03-6a … 03-6a3):
+          the line itself, then above it = overfunded, then below it = underfunded */}
+      <g aria-hidden="true">
+        <g className={styles.swap} data-off={off(!explaining || explain < 1)}>
+          <line className={styles.benchmarkHi} x1={CHART1.left} x2={CHART1.right} y1={Y1} y2={Y1} />
+          <text className={styles.explainOne} x={EXPLAIN_X} y={Y1 - 22} textAnchor="middle">
+            Funding matches what its disease burden calls for
+          </text>
+        </g>
+        <g className={styles.swap} data-off={off(!explaining || explain < 2)}>
+          <line className={styles.arrow} x1={EXPLAIN_ARROW_X} x2={EXPLAIN_ARROW_X} y1={Y1 - 58} y2={Y1 - 170} markerEnd="url(#ratio-arrow)" />
+          <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 20} y={Y1 - 156}>
+            Overfunded
+          </text>
+        </g>
+        <g className={styles.swap} data-off={off(!explaining || explain < 3)}>
+          <line className={styles.arrow} x1={EXPLAIN_ARROW_X} x2={EXPLAIN_ARROW_X} y1={Y1 + 6} y2={BASE + 36} markerEnd="url(#ratio-arrow)" />
+          <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 20} y={BASE + 40}>
+            Underfunded
+          </text>
+        </g>
       </g>
 
       {/* circles (drawn after the names so nothing hides them) */}
@@ -287,7 +295,7 @@ export function RatioChart({ active, view = "all", explain = false }: { active: 
             style={
               {
                 transform: `translate(${cx.toFixed(2)}px, ${cy.toFixed(2)}px) scale(${scale})`,
-                opacity: explain ? 0 : focus && !r.colored ? 0 : zoom && !hi ? 0.5 : 1,
+                opacity: explaining ? 0 : focus && !r.colored ? 0 : zoom && !hi ? 0.5 : 1,
                 // entrance: stagger left to right; focusing: gender-neutral fade first, the rest move after
                 ["--td" as string]: view === "focus" ? "250ms" : view === "all" && dots ? `${i * 12}ms` : "0ms",
               } as CSSProperties

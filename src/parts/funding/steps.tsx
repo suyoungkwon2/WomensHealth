@@ -45,7 +45,8 @@ export type FundingStep = {
    */
   fadeIn?: boolean;
   /** Ratio chart only: show the axis and what the benchmark line (ratio 1) means, without any circles yet. */
-  explain?: boolean;
+  /** Ratio chart before the circles: 0 = axis only, 1 = the benchmark line explained, 2 = + overfunded, 3 = + underfunded. */
+  explain?: 0 | 1 | 2 | 3;
   /** Ratio chart only: show just the conditions that mostly affect women or men (drop gender-neutral). */
   focus?: boolean;
   /** Ratio chart only: zoom in on Migraine and Endometriosis (axis re-scaled to 0 – 1.2). */
@@ -154,7 +155,7 @@ export const FUNDING_STEPS: FundingStep[] = [
     id: "03-6",
     scene: "ratio", // Figma "chart 3 - ratio by condition"
     fadeIn: true, // appears gradually as the "A different question" card scrolls up
-    explain: true, // first only the benchmark line and what 1 / above / below mean; the circles come after
+    explain: 0, // axis only while the card is read; the benchmark is explained in the next steps, then the circles come
     variant: "light",
     title: "Read the ratio",
     body: [
@@ -162,8 +163,10 @@ export const FUNDING_STEPS: FundingStep[] = [
     ],
     source: MIRIN_SOURCE,
   },
-  // Graphic-only step: the explanation on its own after the text card has scrolled past.
-  { id: "03-6a", scene: "ratio", explain: true, source: MIRIN_SOURCE },
+  // Graphic-only steps, after the text card has scrolled past: the benchmark line is explained one part at a time.
+  { id: "03-6a", scene: "ratio", explain: 1, source: MIRIN_SOURCE },
+  { id: "03-6a2", scene: "ratio", explain: 2, source: MIRIN_SOURCE },
+  { id: "03-6a3", scene: "ratio", explain: 3, source: MIRIN_SOURCE },
   // Graphic-only step: the circles are drawn, each at its own ratio.
   { id: "03-6b", scene: "ratio", source: MIRIN_SOURCE },
   // Graphic-only step: gender-neutral conditions drop out, the 42 colored ones spread out and grow,

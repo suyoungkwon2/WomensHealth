@@ -97,21 +97,10 @@
   flex: none;
 }
 
-/* Entering a part: its name shows for a moment, a little larger, so the move to the next part is clear */
+/* Entering a part: its name shows for a moment (same chip as on hover), so the move to the next part is clear */
 .segment[data-announce] .label {
   opacity: 1;
-  top: 16px;
-  gap: 8px;
-  padding: 8px 18px;
-  border-radius: 10px;
-  font-size: var(--fs-h3);
-  font-weight: 600;
   animation: announce 0.35s ease-out;
-}
-
-.segment[data-announce] .icon {
-  width: 22px;
-  height: 22px;
 }
 
 @keyframes announce {

@@ -25,7 +25,7 @@ const LAST_COIN_STEP = FUNDING_STEPS.map((s) => s.chart ?? 0).findLastIndex((c) 
 /** Last step that shows the ratio chart; after it the chart must go away. */
 const LAST_RATIO_STEP = FUNDING_STEPS.map((s) => s.scene).lastIndexOf("ratio");
 /** Up to this step the ratio chart explains the benchmark and draws no circles (also while it fades in). */
-const LAST_EXPLAIN_STEP = FUNDING_STEPS.map((s) => !!s.explain).lastIndexOf(true);
+const LAST_EXPLAIN_STEP = FUNDING_STEPS.map((s) => s.explain !== undefined).lastIndexOf(true);
 /** From this step on the ratio chart shows only the colored conditions. */
 const FOCUS_FROM = FUNDING_STEPS.findIndex((s) => s.focus);
 /** From this step on the ratio chart is zoomed in on Migraine and Endometriosis. */
@@ -221,7 +221,7 @@ export function FundingGraphic({ step }: { step: number }) {
         data-ended={step > LAST_RATIO_STEP || undefined}
         aria-hidden={scene !== "ratio"}
       >
-        <RatioChart active={scene === "ratio"} view={ratioView} explain={step <= LAST_EXPLAIN_STEP} />
+        <RatioChart active={scene === "ratio"} view={ratioView} explain={step <= LAST_EXPLAIN_STEP ? (FUNDING_STEPS[step]?.explain ?? 0) : null} />
       </div>
 
       {FUNDING_STEPS.map((s, i) =>

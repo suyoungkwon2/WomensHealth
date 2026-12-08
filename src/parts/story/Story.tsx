@@ -38,7 +38,7 @@ function BlackPages({
   cards: string[];
   fadeIn?: boolean;
   fadeOut?: boolean;
-  /** A last, larger page with the key message (the conclusion's call to action). */
+  /** A last card with the key message (the conclusion's call to action), in the same card format with a title. */
   cta?: { lead: string; text: string };
 }) {
   return (
@@ -53,11 +53,10 @@ function BlackPages({
           </ScrollyStep>
         ))}
         {cta && (
-          <ScrollyStep className={`${styles.onTop} ${styles.ctaStep}`}>
-            <div className={styles.cta}>
-              <p className={`t-display ${styles.ctaLead}`}>{cta.lead}</p>
-              <p className="t-body-lg">{cta.text}</p>
-            </div>
+          <ScrollyStep className={styles.onTop}>
+            <TextOverlay variant="darkveil" title={cta.lead}>
+              <p>{cta.text}</p>
+            </TextOverlay>
           </ScrollyStep>
         )}
       </ScrollySection>
