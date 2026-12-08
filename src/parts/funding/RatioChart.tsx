@@ -38,7 +38,21 @@ export type RatioView = "all" | "focus" | "zoom";
 
 // ---- explanation of the benchmark (before the circles are drawn) ----
 const EXPLAIN_X = (CHART1.left + CHART1.right) / 2;
-const EXPLAIN_ARROW_X = 900; // both arrows (and their labels) share one x, so the two labels line up
+const EXPLAIN_TEXT_X = EXPLAIN_X - 280; // left edge of "Funding matches …", which sits just above the line
+const EXPLAIN_LEADER_X = EXPLAIN_TEXT_X - 30; // a ┌ leader runs from the text down to the line here
+const EXPLAIN_ARROW_X = EXPLAIN_TEXT_X - 110; // both arrows (and their labels) share one x, so the labels line up
+const ARROW_HEAD = 8;
+
+/** A straight vertical arrow from y0 to y1 (the tip), with an open head joined to the shaft at the tip. */
+function Arrow({ x, y0, y1 }: { x: number; y0: number; y1: number }) {
+  const d = y1 < y0 ? 1 : -1; // the head opens back toward the start
+  return (
+    <path
+      className={styles.arrow}
+      d={`M${x} ${y0} V${y1} M${x - ARROW_HEAD * 0.75} ${y1 + d * ARROW_HEAD} L${x} ${y1} L${x + ARROW_HEAD * 0.75} ${y1 + d * ARROW_HEAD}`}
+    />
+  );
+}
 
 const SORTED = [...CONDITIONS].sort((a, b) => b.funding2019MillionUSD - a.funding2019MillionUSD);
 const COLORED_COUNT = SORTED.filter((c) => c.category !== "gender-neutral").length; // 42
@@ -143,9 +157,6 @@ export function RatioChart({
         <clipPath id="ratio-clip-plot">
           <rect x={CHART1.left} y={TOP - 12} width={CHART1.right - CHART1.left} height={BASE + 30 - (TOP - 12)} />
         </clipPath>
-        <marker id="ratio-arrow" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
-          <path d="M1 1 L9 5 L1 9" fill="none" stroke="var(--ink)" strokeWidth="1.4" />
-        </marker>
         <clipPath id="ratio-clip-names">
           <rect x={CHART1.left} y={BASE} width={CHART1.right - CHART1.left} height={VIEW.h - BASE} />
         </clipPath>
@@ -260,20 +271,27 @@ export function RatioChart({
       <g aria-hidden="true">
         <g className={styles.swap} data-off={off(!explaining || explain < 1)}>
           <line className={styles.benchmarkHi} x1={CHART1.left} x2={CHART1.right} y1={Y1} y2={Y1} />
-          <text className={styles.explainOne} x={EXPLAIN_X} y={Y1 - 22} textAnchor="middle">
+          <path className={styles.leader} d={`M${EXPLAIN_TEXT_X - 10} ${Y1 - 48} H${EXPLAIN_LEADER_X} V${Y1}`} />
+          <text className={styles.explainOne} x={EXPLAIN_TEXT_X} y={Y1 - 40}>
             Funding matches what its disease burden calls for
           </text>
         </g>
         <g className={styles.swap} data-off={off(!explaining || explain < 2)}>
-          <line className={styles.arrow} x1={EXPLAIN_ARROW_X} x2={EXPLAIN_ARROW_X} y1={Y1 - 58} y2={Y1 - 170} markerEnd="url(#ratio-arrow)" />
-          <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 20} y={Y1 - 156}>
+          <Arrow x={EXPLAIN_ARROW_X} y0={Y1 - 3} y1={Y1 - 150} />
+          <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 18} y={Y1 - 136}>
             Overfunded
+          </text>
+          <text className={styles.explainText} x={EXPLAIN_ARROW_X + 18} y={Y1 - 110}>
+            more money than its burden would predict
           </text>
         </g>
         <g className={styles.swap} data-off={off(!explaining || explain < 3)}>
-          <line className={styles.arrow} x1={EXPLAIN_ARROW_X} x2={EXPLAIN_ARROW_X} y1={Y1 + 6} y2={BASE + 36} markerEnd="url(#ratio-arrow)" />
-          <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 20} y={BASE + 40}>
+          <Arrow x={EXPLAIN_ARROW_X} y0={Y1 + 3} y1={BASE + 70} />
+          <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 18} y={BASE + 54}>
             Underfunded
+          </text>
+          <text className={styles.explainText} x={EXPLAIN_ARROW_X + 18} y={BASE + 80}>
+            less money than its burden would predict
           </text>
         </g>
       </g>
