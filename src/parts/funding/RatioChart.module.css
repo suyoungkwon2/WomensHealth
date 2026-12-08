@@ -25,15 +25,12 @@
 }
 .tick {
   font-size: 17px;
+  font-variant-numeric: tabular-nums; /* digits share one width, so the right edges of 0, 1, 2 … line up */
   fill: var(--text-soft);
 }
 .tickStrong {
   font-size: 17px;
-  font-weight: 600;
-  fill: var(--ink);
-}
-.benchmarkLabel {
-  font-size: 18px;
+  font-variant-numeric: tabular-nums;
   font-weight: 600;
   fill: var(--ink);
 }

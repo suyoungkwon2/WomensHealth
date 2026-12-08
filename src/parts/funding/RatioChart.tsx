@@ -25,11 +25,13 @@ import styles from "./RatioChart.module.css";
  *   "zoom"  zoomed in on Migraine and Endometriosis: the y axis is re-scaled to 0 – 1.2 and the
  *           x axis stretched, so the distance to the benchmark can be read off the new axis
  */
+// Left edge of the plot: wider than the coin chart's, so "Study benchmark" fits on the y axis next to the 1
+const LEFT = 210;
 const BASE = CHART1.base; // y of ratio 0 (same baseline as the coin chart's first stages)
 const TOP = PLOT_TOP; // y of ratio MAX
 const MAX = 18;
 const R = 7.7; // circle radius (a small coin is 17 wide; columns are 18.6 apart)
-const COLUMN_W = (CHART1.right - CHART1.left) / CONDITIONS.length;
+const COLUMN_W = (CHART1.right - LEFT) / CONDITIONS.length;
 
 const y = (ratio: number) => BASE - (ratio / MAX) * (BASE - TOP);
 const Y1 = y(1);
@@ -37,7 +39,7 @@ const Y1 = y(1);
 export type RatioView = "all" | "focus" | "zoom";
 
 // ---- explanation of the benchmark (before the circles are drawn) ----
-const EXPLAIN_X = (CHART1.left + CHART1.right) / 2;
+const EXPLAIN_X = (LEFT + CHART1.right) / 2;
 const EXPLAIN_TEXT_X = EXPLAIN_X - 280; // left edge of "Funding matches …", which sits just above the line
 const EXPLAIN_LEADER_X = EXPLAIN_TEXT_X - 30; // a ┌ leader runs from the text down to the line here
 const EXPLAIN_ARROW_X = EXPLAIN_TEXT_X - 110; // both arrows (and their labels) share one x, so the labels line up
@@ -56,7 +58,7 @@ function Arrow({ x, y0, y1 }: { x: number; y0: number; y1: number }) {
 
 const SORTED = [...CONDITIONS].sort((a, b) => b.funding2019MillionUSD - a.funding2019MillionUSD);
 const COLORED_COUNT = SORTED.filter((c) => c.category !== "gender-neutral").length; // 42
-const FOCUS_W = (CHART1.right - CHART1.left) / COLORED_COUNT;
+const FOCUS_W = (CHART1.right - LEFT) / COLORED_COUNT;
 let colorIndex = 0;
 const ROWS = SORTED.map((c, i) => {
   const colored = c.category !== "gender-neutral";
@@ -66,9 +68,9 @@ const ROWS = SORTED.map((c, i) => {
     ratio: c.ratio2019,
     colored,
     /** x in the full chart (74 columns, same as the coin chart) */
-    x: CHART1.left + (i + 0.5) * COLUMN_W,
+    x: LEFT + (i + 0.5) * COLUMN_W,
     /** x in the focused chart: only the colored conditions, spread over the whole width */
-    xFocus: colored ? CHART1.left + (colorIndex++ + 0.5) * FOCUS_W : CHART1.left + (i + 0.5) * COLUMN_W,
+    xFocus: colored ? LEFT + (colorIndex++ + 0.5) * FOCUS_W : LEFT + (i + 0.5) * COLUMN_W,
   };
 });
 
@@ -155,26 +157,26 @@ export function RatioChart({
       <defs>
         {/* keep marks inside the plot while zooming: nothing above the axis, nothing left of the y axis */}
         <clipPath id="ratio-clip-plot">
-          <rect x={CHART1.left} y={TOP - 12} width={CHART1.right - CHART1.left} height={BASE + 30 - (TOP - 12)} />
+          <rect x={LEFT} y={TOP - 12} width={CHART1.right - LEFT} height={BASE + 30 - (TOP - 12)} />
         </clipPath>
         <clipPath id="ratio-clip-names">
-          <rect x={CHART1.left} y={BASE} width={CHART1.right - CHART1.left} height={VIEW.h - BASE} />
+          <rect x={LEFT} y={BASE} width={CHART1.right - LEFT} height={VIEW.h - BASE} />
         </clipPath>
       </defs>
 
       {/* band for ratios below the benchmark; scaled from the baseline when zooming */}
       <rect
         className={styles.band}
-        x={CHART1.left}
+        x={LEFT}
         y={Y1}
-        width={CHART1.right - CHART1.left}
+        width={CHART1.right - LEFT}
         height={BASE - Y1}
         style={{ transformOrigin: `0px ${BASE}px`, transform: `scaleY(${zoom ? ZOOM_PER_RATIO / (BASE - Y1) : 1})` }}
       />
 
       {/* baseline and its label stay put */}
-      <line className={styles.axis} x1={CHART1.left} x2={CHART1.right} y1={BASE} y2={BASE} />
-      <text className={styles.tick} x={CHART1.left - 10} y={BASE + 7} dy="0.35em" textAnchor="end">
+      <line className={styles.axis} x1={LEFT} x2={CHART1.right} y1={BASE} y2={BASE} />
+      <text className={styles.tick} x={LEFT - 10} y={BASE + 7} dy="0.35em" textAnchor="end">
         0
       </text>
 
@@ -184,8 +186,8 @@ export function RatioChart({
           const ty = y(v);
           return (
             <g key={v}>
-              <line className={styles.grid} x1={CHART1.left} x2={CHART1.right} y1={ty} y2={ty} />
-              <text className={styles.tick} x={CHART1.left - 10} y={ty} dy="0.35em" textAnchor="end">
+              <line className={styles.grid} x1={LEFT} x2={CHART1.right} y1={ty} y2={ty} />
+              <text className={styles.tick} x={LEFT - 10} y={ty} dy="0.35em" textAnchor="end">
                 {v}
               </text>
             </g>
@@ -199,8 +201,8 @@ export function RatioChart({
           const ty = yZoom(v);
           return (
             <g key={v}>
-              <line className={styles.grid} x1={CHART1.left} x2={CHART1.right} y1={ty} y2={ty} />
-              <text className={styles.tick} x={CHART1.left - 10} y={ty} dy="0.35em" textAnchor="end">
+              <line className={styles.grid} x1={LEFT} x2={CHART1.right} y1={ty} y2={ty} />
+              <text className={styles.tick} x={LEFT - 10} y={ty} dy="0.35em" textAnchor="end">
                 {v}
               </text>
             </g>
@@ -210,16 +212,10 @@ export function RatioChart({
 
       {/* benchmark = 1 (moves up to its zoomed position) */}
       <g className={styles.moveY} style={{ transform: `translateY(${zoom ? yZoom(1) - Y1 : 0}px)` }}>
-        <line className={styles.benchmark} x1={CHART1.left} x2={CHART1.right} y1={Y1} y2={Y1} />
-        <text className={styles.tickStrong} x={CHART1.left - 10} y={Y1 - 3} dy="0.35em" textAnchor="end">
-          1
-        </text>
-        {/* at the right end normally; at the left end when zoomed (the text card covers the right) */}
-        <text className={`${styles.benchmarkLabel} ${styles.swap}`} x={CHART1.right} y={Y1 - 9} textAnchor="end" data-off={off(zoom)}>
-          Study benchmark = 1
-        </text>
-        <text className={`${styles.benchmarkLabel} ${styles.swap}`} x={CHART1.left + 12} y={Y1 - 9} data-off={off(!zoom)}>
-          Study benchmark = 1
+        <line className={styles.benchmark} x1={LEFT} x2={CHART1.right} y1={Y1} y2={Y1} />
+        {/* "Study benchmark" sits on the y axis, to the left of its 1 */}
+        <text className={styles.tickStrong} x={LEFT - 10} y={Y1} dy="0.35em" textAnchor="end">
+          Study benchmark<tspan dx={10}>1</tspan>
         </text>
       </g>
 
@@ -270,7 +266,7 @@ export function RatioChart({
           the line itself, then above it = overfunded, then below it = underfunded */}
       <g aria-hidden="true">
         <g className={styles.swap} data-off={off(!explaining || explain < 1)}>
-          <line className={styles.benchmarkHi} x1={CHART1.left} x2={CHART1.right} y1={Y1} y2={Y1} />
+          <line className={styles.benchmarkHi} x1={LEFT} x2={CHART1.right} y1={Y1} y2={Y1} />
           <path className={styles.leader} d={`M${EXPLAIN_TEXT_X - 10} ${Y1 - 48} H${EXPLAIN_LEADER_X} V${Y1}`} />
           <text className={styles.explainOne} x={EXPLAIN_TEXT_X} y={Y1 - 40}>
             Funding matches what its disease burden calls for
@@ -286,7 +282,7 @@ export function RatioChart({
           </text>
         </g>
         <g className={styles.swap} data-off={off(!explaining || explain < 3)}>
-          <Arrow x={EXPLAIN_ARROW_X} y0={Y1 + 3} y1={BASE + 70} />
+          <Arrow x={EXPLAIN_ARROW_X} y0={Y1 + 3} y1={BASE + 84} />
           <text className={styles.explainHead} x={EXPLAIN_ARROW_X + 18} y={BASE + 54}>
             Underfunded
           </text>
