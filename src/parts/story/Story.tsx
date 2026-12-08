@@ -32,11 +32,14 @@ function BlackPages({
   cards,
   fadeIn = true,
   fadeOut = true,
+  cta,
 }: {
   id: string;
   cards: string[];
   fadeIn?: boolean;
   fadeOut?: boolean;
+  /** A last, larger page with the key message (the conclusion's call to action). */
+  cta?: { lead: string; text: string };
 }) {
   return (
     <>
@@ -49,6 +52,14 @@ function BlackPages({
             </TextOverlay>
           </ScrollyStep>
         ))}
+        {cta && (
+          <ScrollyStep className={`${styles.onTop} ${styles.ctaStep}`}>
+            <div className={styles.cta}>
+              <p className={`t-display ${styles.ctaLead}`}>{cta.lead}</p>
+              <p className="t-body-lg">{cta.text}</p>
+            </div>
+          </ScrollyStep>
+        )}
       </ScrollySection>
       {fadeOut && <Fade direction="out" />}
     </>
@@ -121,6 +132,10 @@ export function Conclusion() {
       cards={[
         "Across blood tests, mental health screening, and research funding, assessing health broadly can cause important differences to be missed or hidden. However, highlighting those differences by interrogating the data can surface key findings that can save lives.",
       ]}
+      cta={{
+        lead: "Count women in.",
+        text: "Next time you read a test result, a health survey or a research budget, ask who it was built for. Women’s health needs data that looks at women, not just at the average.",
+      }}
     />
   );
 }

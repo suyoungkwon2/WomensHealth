@@ -101,6 +101,16 @@
   transform: translateY(calc((1 - var(--in)) * -10px));
 }
 
+/* Chart 2: once every block has landed (p ≈ 0.88), the colored blocks hand over to the clean piles, which have coins
+   of one thickness (no dark bands from thin slivers). Gray blocks are not affected (they belong to chart 1). */
+.pile {
+  opacity: clamp(0, calc((var(--p) - 0.88) / 0.03), 1);
+}
+.block[data-group="female"],
+.block[data-group="male"] {
+  opacity: calc(1 - clamp(0, calc((var(--p) - 0.88) / 0.03), 1));
+}
+
 /* Axes, labels and legend of chart 1 / 1b scroll up with the reader. */
 .early {
   transform: translateY(calc(var(--p) * var(--D) * -1px));
@@ -129,23 +139,23 @@
   stroke-width: 1;
 }
 .tick {
-  font-size: 13px;
+  font-size: 17px;
   fill: var(--text-soft);
 }
 
 /* ---------- Text ---------- */
 .valueLabel {
-  font-size: 10px;
+  font-size: 12px;
   fill: var(--text-soft);
   /* the amount above each stack appears when the stacks are (almost) complete */
   opacity: clamp(0, calc((var(--build, 1) - 0.8) / 0.2), 1);
 }
 .nameLabel {
-  font-size: 10.5px;
+  font-size: 12px;
   fill: var(--text-soft);
 }
 .total {
-  font-size: 30px;
+  font-size: 36px;
   font-weight: 600;
   fill: var(--ink);
   /* white outline so guide lines never cut through the number */
@@ -155,29 +165,29 @@
   stroke-linejoin: round;
 }
 .colName {
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 600;
   fill: var(--ink);
 }
 .colSub {
-  font-size: 15px;
+  font-size: 18px;
   fill: var(--text-soft);
 }
 .chartTitle {
   /* what the chart is about */
   font-family: var(--font-sans);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.01em;
   fill: var(--ink);
 }
 .legendTitle {
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   fill: var(--text-soft);
 }
 .legendText {
-  font-size: 14px;
+  font-size: 17px; /* LEGEND_FONT in data/legend.ts */
   fill: var(--text-soft);
 }
 
@@ -193,12 +203,12 @@
   stroke-dasharray: 4 4;
 }
 .gapValue {
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 600;
   fill: var(--women);
 }
 .gapText {
-  font-size: 13px;
+  font-size: 17px;
   fill: var(--text-soft);
 }
 

@@ -161,13 +161,51 @@ function build() {
     funding: sum[g],
     count: count[g],
     x: STACK_X[g],
-    topY: CHART2.base - fill[g],
+    // exact pile height (the clean pile in PILES), not the landed blocks, whose thin coins are at least 1 unit
+    topY: CHART2.base - (sum[g] / COIN_MILLIONS) * PITCH,
   }));
 
   return { blocks, columns, totals };
 }
 
 export const LAYOUT = build();
+
+/**
+ * Chart 2's two piles, redrawn with coins of one thickness once the blocks have landed.
+ * The landed blocks keep each condition's leftover as a thin coin, so a pile of 26 blocks has many thin
+ * slivers whose outlines add up to dark bands. The finished pile therefore swaps to clean coins: every coin
+ * is a full $100M coin except the very top one, which holds the leftover, so the pile height stays exact.
+ * Dominant conditions are at the bottom and semidominant ones on top, as with the blocks; the boundary
+ * between the two colors is rounded to the nearest whole coin.
+ */
+export type PileCoin = { category: Category; t: number; dx: number };
+export type Pile = { group: Exclude<Group, "neutral">; x: number; coins: PileCoin[] };
+
+function buildPiles(): Pile[] {
+  return (["female", "male"] as const).map((g) => {
+    const sumOf = (cat: Category) =>
+      CONDITIONS.filter((c) => c.category === cat).reduce((a, c) => a + c.funding2019MillionUSD, 0) / COIN_MILLIONS;
+    const dominant = sumOf(`${g}-dominant` as Category);
+    const total = dominant + sumOf(`${g}-semidominant` as Category);
+    const full = Math.floor(total);
+    const frac = total - full;
+    const split = Math.round(dominant);
+    const coins: PileCoin[] = [];
+    const n = full + (frac > 0 ? 1 : 0);
+    for (let k = 0; k < n; k++) {
+      const t = k < full ? PITCH : Math.max(frac * PITCH, 1);
+      coins.push({
+        category: (k < split ? `${g}-dominant` : `${g}-semidominant`) as Category,
+        t,
+        // rounded, so the server and the browser print the same number (Math.sin may differ in the last digits)
+        dx: Math.round(wobble(k + (g === "male" ? 500 : 0)) * 60) / 100,
+      });
+    }
+    return { group: g, x: STACK_X[g], coins };
+  });
+}
+
+export const PILES = buildPiles();
 
 /** Number of coins in the tallest stack (Cancer); chart 1's build-up adds one coin per step, up to this. */
 export const MAX_COINS = Math.max(...LAYOUT.blocks.map((b) => b.thicknesses.length));

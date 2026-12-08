@@ -6,6 +6,7 @@ import {
   CHART1,
   CHART2,
   LAYOUT,
+  PILES,
   PITCH,
   SCROLL_AWAY,
   SMALL,
@@ -15,6 +16,7 @@ import {
   type Block,
   type CoinSize,
 } from "./data/coinLayout";
+import { legendRow } from "./data/legend";
 import styles from "./CoinChart.module.css";
 
 /**
@@ -120,6 +122,35 @@ function Swatch({ x, y, className }: { x: number; y: number; className: string }
   return <use href={`#${ID_COIN}`} x={x} y={y} className={className} />;
 }
 
+type LegendItem = { label: string; className: string };
+const UNIT: LegendItem = { label: "1 coin = $100 million", className: styles.cGray };
+const CATEGORIES: LegendItem[] = [
+  { label: "Female-dominant", className: styles.cFemale },
+  { label: "Female-semidominant", className: styles.cFemaleLight },
+  { label: "Male-dominant", className: styles.cMale },
+  { label: "Male-semidominant", className: styles.cMaleLight },
+];
+const LEGEND_1 = [UNIT];
+const LEGEND_1B = [UNIT, ...CATEGORIES, { label: "Gender-neutral", className: styles.cGray }];
+const LEGEND_2 = [UNIT, ...CATEGORIES];
+
+/** One row of coin swatches with their labels (swatch row at y = 150, text baseline 156). */
+function Legend({ items }: { items: LegendItem[] }) {
+  const pos = legendRow(items.map((i) => i.label));
+  return (
+    <>
+      {items.map((item, i) => (
+        <g key={item.label}>
+          <Swatch x={pos[i].x} y={150} className={item.className} />
+          <text className={styles.legendText} x={pos[i].tx} y={156}>
+            {item.label}
+          </text>
+        </g>
+      ))}
+    </>
+  );
+}
+
 // ---- step 03-3: the camera zooms in on the tops of the two piles, and the difference sits between them ----
 const FEMALE = LAYOUT.totals.find((t) => t.group === "female")!;
 const MALE = LAYOUT.totals.find((t) => t.group === "male")!;
@@ -214,6 +245,35 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         })}
       </g>
 
+      {/* Chart 2's finished piles: clean coins of one thickness, which replace the landed blocks (see PILES) */}
+      <g className={styles.pile}>
+        {PILES.map((pile) => {
+          let h = 0;
+          return (
+            <g key={pile.group} transform={`translate(${pile.x} ${CHART2.base})`}>
+              {pile.coins.map((c, k) => {
+                h += c.t;
+                return c.t >= PITCH ? (
+                  <use key={k} href={`#${ID_COIN}`} x={c.dx} y={-h} className={PALETTE[c.category]} />
+                ) : (
+                  <g key={k} transform={`translate(${c.dx} ${-h})`} className={PALETTE[c.category]}>
+                    <CoinShape size={SMALL} t={c.t} />
+                  </g>
+                );
+              })}
+            </g>
+          );
+        })}
+      </g>
+
+      {/* Step 03-3: a dashed line at the top of each pile. Drawn before the amounts, whose white outline then
+          keeps the lines from cutting through the numbers. */}
+      <g className={styles.show} data-on={on(gap)}>
+        {GAP_LEVELS.map((y) => (
+          <line key={y} className={styles.gapLevel} x1={FEMALE.x + GAP_PAD} x2={MALE.x - GAP_PAD} y1={y} y2={y} />
+        ))}
+      </g>
+
       {/* The amounts above the piles (they appear after the coins have landed) */}
       <g className={styles.late}>
         {LAYOUT.totals.map((t) => (
@@ -226,9 +286,6 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
       {/* Step 03-3: how much more the female pile holds than the male pile. A dashed line marks the top of each
           pile and the difference sits in the area between them. */}
       <g className={styles.show} data-on={on(gap)}>
-        {GAP_LEVELS.map((y) => (
-          <line key={y} className={styles.gapLevel} x1={FEMALE.x + GAP_PAD} x2={MALE.x - GAP_PAD} y1={y} y2={y} />
-        ))}
         <text className={styles.gapValue} x={MID_X} y={MID_Y} dy="0.35em" textAnchor="middle">
           +${GAP_BILLIONS}B
         </text>
@@ -274,24 +331,12 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
       {/* Legend of chart 1 / 1b */}
       <g className={styles.show} data-on={on(stage === 1)}>
         <text className={styles.legendTitle} x={22} y={120}>2019 · USD · 74 Diseases</text>
-        <Swatch x={38} y={150} className={styles.cGray} />
-        <text className={styles.legendText} x={56} y={156}>1 coin = $100 million</text>
+        <Legend items={LEGEND_1} />
       </g>
 
       <g className={styles.show} data-on={on(stage >= 2)}>
         <text className={styles.legendTitle} x={22} y={120}>2019 · USD · 74 Diseases by sex dominance</text>
-        <Swatch x={38} y={150} className={styles.cGray} />
-        <text className={styles.legendText} x={56} y={156}>1 coin = $100 million</text>
-        <Swatch x={262} y={150} className={styles.cFemale} />
-        <text className={styles.legendText} x={280} y={156}>Female-dominant</text>
-        <Swatch x={432} y={150} className={styles.cFemaleLight} />
-        <text className={styles.legendText} x={450} y={156}>Female-semidominant</text>
-        <Swatch x={622} y={150} className={styles.cMale} />
-        <text className={styles.legendText} x={640} y={156}>Male-dominant</text>
-        <Swatch x={762} y={150} className={styles.cMaleLight} />
-        <text className={styles.legendText} x={780} y={156}>Male-semidominant</text>
-        <Swatch x={942} y={150} className={styles.cGray} />
-        <text className={styles.legendText} x={960} y={156}>Gender-neutral</text>
+        <Legend items={LEGEND_1B} />
       </g>
       </g>
 
@@ -300,10 +345,10 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
       <g className={styles.show} data-on={on(!gap)}>
         {LAYOUT.totals.map((t) => (
           <g key={t.group}>
-            <text className={styles.colName} x={t.x} y={CHART2.base + 32} textAnchor="middle">
+            <text className={styles.colName} x={t.x} y={CHART2.base + 34} textAnchor="middle">
               {t.group === "female" ? "Female-dominant + semidominant" : "Male-dominant + semidominant"}
             </text>
-            <text className={styles.colSub} x={t.x} y={CHART2.base + 54} textAnchor="middle">
+            <text className={styles.colSub} x={t.x} y={CHART2.base + 60} textAnchor="middle">
               {t.count} conditions
             </text>
           </g>
@@ -312,16 +357,7 @@ export function CoinChart({ stage, visible, gap = false }: { stage: CoinStage; v
         <g>
           <text className={styles.chartTitle} x={22} y={88}>Total funding for women’s and men’s diseases</text>
           <text className={styles.legendTitle} x={22} y={120}>2019 · USD · Sum of reported category funding</text>
-          <Swatch x={38} y={150} className={styles.cGray} />
-          <text className={styles.legendText} x={56} y={156}>1 coin = $100 million</text>
-          <Swatch x={262} y={150} className={styles.cFemale} />
-          <text className={styles.legendText} x={280} y={156}>Female-dominant</text>
-          <Swatch x={432} y={150} className={styles.cFemaleLight} />
-          <text className={styles.legendText} x={450} y={156}>Female-semidominant</text>
-          <Swatch x={622} y={150} className={styles.cMale} />
-          <text className={styles.legendText} x={640} y={156}>Male-dominant</text>
-          <Swatch x={762} y={150} className={styles.cMaleLight} />
-          <text className={styles.legendText} x={780} y={156}>Male-semidominant</text>
+          <Legend items={LEGEND_2} />
         </g>
       </g>
       </g>

@@ -29,6 +29,26 @@ div.onTop {
   z-index: 60;
 }
 
+/* The call to action at the end of the conclusion: a larger page than the other black pages, so the story ends on its
+   key message. A little taller than one screen, so it stays put for a moment before the references. */
+div.ctaStep {
+  min-height: 130dvh;
+}
+
+.cta {
+  width: min(900px, 100%);
+  margin-inline: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  color: var(--paper);
+  text-align: center;
+}
+
+.ctaLead {
+  line-height: var(--lh-heading);
+}
+
 /* Empty zones in which the screen fades (clear → black before a black page, black → clear after it). */
 .fadeIn,
 .fadeOut {

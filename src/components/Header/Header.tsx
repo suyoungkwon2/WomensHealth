@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { PARTS } from "@/lib/parts";
+import { PARTS, type PartId } from "@/lib/parts";
+import { PartIcon } from "./PartIcon";
 import styles from "./Header.module.css";
 
 /**
@@ -13,13 +14,16 @@ import styles from "./Header.module.css";
  * Segment starts are the part sections (`#physical`, `#mental`, `#funding`) and the conclusion (`#conclusion`, the
  * Outro); the cards between parts belong to the part before them.
  */
-type Segment = { label: string; start: number; end: number };
+type Segment = { label: string; part: PartId | null; start: number; end: number };
 
-const SEGMENTS = [
-  { id: null, label: "Intro" },
-  ...PARTS.map((p) => ({ id: p.id as string | null, label: p.label })),
-  { id: "conclusion", label: "Outro" }, // starts at the closing text card ("Across blood tests, …")
+const SEGMENTS: { id: string | null; label: string; part: PartId | null }[] = [
+  { id: null, label: "Intro", part: null },
+  ...PARTS.map((p) => ({ id: p.id as string | null, label: p.label, part: p.id as PartId })),
+  { id: "conclusion", label: "Outro", part: null }, // starts at the closing text card ("Across blood tests, …")
 ];
+
+/** How long the name of a part stays up after the reader scrolls into it. */
+const ANNOUNCE_MS = 2600;
 
 export function Header() {
   const [segments, setSegments] = useState<Segment[]>([]);
@@ -27,6 +31,11 @@ export function Header() {
   const root = useRef<HTMLDivElement>(null);
   const dragging = useRef(false);
   const progress = useRef(0);
+  // The segment the reader is in. When it changes to one of the three parts, its name chip shows for a moment
+  // (`announce`), so the move to the next part is visible.
+  const current = useRef(-1);
+  const [announce, setAnnounce] = useState(-1);
+  const announceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // measure where each segment starts, as a fraction of the total scroll distance
   const measure = useCallback(() => {
@@ -37,7 +46,7 @@ export function Header() {
       const el = document.getElementById(s.id);
       return el ? Math.min(1, (el.getBoundingClientRect().top + window.scrollY) / max) : 1;
     });
-    setSegments(SEGMENTS.map((s, i) => ({ label: s.label, start: starts[i], end: starts[i + 1] ?? 1 })));
+    setSegments(SEGMENTS.map((s, i) => ({ label: s.label, part: s.part, start: starts[i], end: starts[i + 1] ?? 1 })));
   }, []);
 
   // fill each segment according to the scroll position (written straight to the DOM, no re-render)
@@ -50,7 +59,30 @@ export function Header() {
       const f = s.end > s.start ? Math.min(1, Math.max(0, (p - s.start) / (s.end - s.start))) : 0;
       fills.current[i]?.style.setProperty("--f", f.toFixed(4));
     });
+    // which segment is the reader in now?
+    let now = -1;
+    segments.forEach((s, i) => {
+      if (p >= s.start) now = i;
+    });
+    if (now !== current.current) {
+      const first = current.current === -1; // first paint after loading: no announcement
+      current.current = now;
+      if (!first && segments[now]?.part) {
+        setAnnounce(now);
+        if (announceTimer.current) clearTimeout(announceTimer.current);
+        announceTimer.current = setTimeout(() => setAnnounce(-1), ANNOUNCE_MS);
+      } else if (!segments[now]?.part) {
+        setAnnounce(-1);
+      }
+    }
   }, [segments]);
+
+  useEffect(
+    () => () => {
+      if (announceTimer.current) clearTimeout(announceTimer.current);
+    },
+    [],
+  );
 
   useEffect(() => {
     // the observer reports once right after it starts, which does the first measurement
@@ -64,8 +96,8 @@ export function Header() {
   }, [measure]);
 
   useEffect(() => {
-    paint();
-    let frame = 0;
+    // first paint on the next frame (it may update state: the part announcement)
+    let frame = requestAnimationFrame(() => ((frame = 0), paint()));
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(() => ((frame = 0), paint()));
     };
@@ -129,13 +161,17 @@ export function Header() {
         <div
           key={s.label}
           className={styles.segment}
+          data-announce={announce === i || undefined}
           style={{ flexGrow: Math.max(s.end - s.start, 0.0001) }}
           ref={(el) => {
             fills.current[i] = el;
           }}
         >
           <span className={styles.fill} />
-          <span className={styles.label}>{s.label}</span>
+          <span className={styles.label}>
+            {s.part && <PartIcon part={s.part} className={styles.icon} />}
+            {s.label}
+          </span>
         </div>
       ))}
     </div>

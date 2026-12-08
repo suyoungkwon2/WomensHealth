@@ -41,9 +41,9 @@ const S = {
 
 const RUNS = STEPS.map((s) => s.run);
 
-// Man always on the left, woman always on the right.
-const MAN_START = 560;
-const WOMAN_START = 1040;
+// Woman always on the left, man always on the right (the same in every part of the story).
+const WOMAN_START = 560;
+const MAN_START = 1040;
 
 // Blood tubes: small beside the characters on step 0, enlarged on steps 1–5, 9 and 10.
 // `dx`: distance of each tube from the center; `half`: half length of the cutoff line;
@@ -288,11 +288,16 @@ export function PhysicalStage() {
         <g transform={camera}>
           {/* the tubes step back while the line is in focus */}
           <g opacity={1 - 0.6 * focus}>
-            <Actor {...tube(MAN_START, -1)}>
+            <Actor {...tube(MAN_START, 1)}>
               <StickerTube value={manLevel} color={MEN} {...sticker} />
-              {treatment > 0 && <Treatment opacity={treatment} />}
+              {/* mirrored, so the doses come in from the outer (right) side of his tube */}
+              {treatment > 0 && (
+                <g transform="scale(-1 1)">
+                  <Treatment opacity={treatment} />
+                </g>
+              )}
             </Actor>
-            <Actor {...tube(WOMAN_START, 1)}>
+            <Actor {...tube(WOMAN_START, -1)}>
               <StickerTube value={TROPONIN.woman} color={WOMEN} bloodTop={32.33} gray={womanGray} {...sticker} />
             </Actor>
           </g>
@@ -314,12 +319,12 @@ export function PhysicalStage() {
             </text>
           </g>
           <g opacity={badges}>
-            <Badge x={CX - size.dx} y={tubeTop - 30} text="Above 40 · high risk" solid width={200} />
-            <Badge x={CX + size.dx} y={tubeTop - 30} text="Below 40" width={200} />
+            <Badge x={CX + size.dx} y={tubeTop - 30} text="Above 40 · high risk" solid width={200} />
+            <Badge x={CX - size.dx} y={tubeTop - 30} text="Below 40" width={200} />
           </g>
           <g opacity={flagged}>
-            <Badge x={CX - dx} y={tubeTop - 30} text={`Above ${THRESHOLD.men} · high risk`} solid width={200} />
-            <Badge x={CX + dx} y={tubeTop - 30} text={`Above ${THRESHOLD.women} · high risk`} solid width={200} />
+            <Badge x={CX + dx} y={tubeTop - 30} text={`Above ${THRESHOLD.men} · high risk`} solid width={200} />
+            <Badge x={CX - dx} y={tubeTop - 30} text={`Above ${THRESHOLD.women} · high risk`} solid width={200} />
           </g>
         </g>
 
@@ -387,8 +392,8 @@ export function PhysicalStage() {
             </>
           ) : (
             <>
-              <SexThreshold side={-1} value={THRESHOLD.men} who="men" color={MEN} v={split} lineY={lineY} half={half} scale={size.scale} />
-              <SexThreshold side={1} value={THRESHOLD.women} who="women" color={WOMEN} v={split} lineY={lineY} half={half} scale={size.scale} />
+              <SexThreshold side={1} value={THRESHOLD.men} who="men" color={MEN} v={split} lineY={lineY} half={half} scale={size.scale} />
+              <SexThreshold side={-1} value={THRESHOLD.women} who="women" color={WOMEN} v={split} lineY={lineY} half={half} scale={size.scale} />
             </>
           )}
         </g>
@@ -426,7 +431,7 @@ function SexThreshold({
   half,
   scale,
 }: {
-  /** -1 = left (men), 1 = right (women). */
+  /** -1 = left (women), 1 = right (men). */
   side: -1 | 1;
   value: number;
   who: string;
@@ -590,8 +595,8 @@ function BeforeAfterChart({ zoom, grow, percent, narrow }: { zoom: number; grow:
   const line = SW / k; // outlines keep their thickness in the close-up
   const closer = BA_ZOOM.closer * zoom;
   const groups = [
-    { name: "Men", cx: 560 + closer, color: MEN, mid: "var(--men-300)", light: "var(--men-100)", d: IDENTIFIED.men },
-    { name: "Women", cx: 1040 - closer, color: WOMEN, mid: "var(--women-300)", light: "var(--women-100)", d: IDENTIFIED.women },
+    { name: "Women", cx: 560 + closer, color: WOMEN, mid: "var(--women-300)", light: "var(--women-100)", d: IDENTIFIED.women },
+    { name: "Men", cx: 1040 - closer, color: MEN, mid: "var(--men-300)", light: "var(--men-100)", d: IDENTIFIED.men },
   ];
   // both group labels sit at the same height, above the taller (men’s) bars
   const pctY = BA.base - IDENTIFIED.men.after * BA.k - 40;

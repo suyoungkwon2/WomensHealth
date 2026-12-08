@@ -24,21 +24,21 @@
   stroke-width: 1.5;
 }
 .tick {
-  font-size: 13px;
+  font-size: 17px;
   fill: var(--text-soft);
 }
 .tickStrong {
-  font-size: 13px;
+  font-size: 17px;
   font-weight: 600;
   fill: var(--ink);
 }
 .benchmarkLabel {
-  font-size: 14px;
+  font-size: 18px;
   font-weight: 600;
   fill: var(--ink);
 }
 .name {
-  font-size: 10.5px;
+  font-size: 12px;
   fill: var(--text-soft);
   /* moves when the chart is focused on the colored conditions (see RatioChart.tsx) */
   transition:
@@ -75,18 +75,18 @@
 /* ---------- Legend ---------- */
 .chartTitle {
   font-family: var(--font-sans);
-  font-size: 22px;
+  font-size: 28px;
   font-weight: 600;
   letter-spacing: -0.01em;
   fill: var(--ink);
 }
 .legendTitle {
-  font-size: 14px;
+  font-size: 17px;
   font-weight: 600;
   fill: var(--text-soft);
 }
 .legendText {
-  font-size: 14px;
+  font-size: 17px; /* LEGEND_FONT in data/legend.ts */
   fill: var(--text-soft);
 }
 .legendDot {
@@ -115,12 +115,12 @@
   stroke-dasharray: 4 4;
 }
 .annName {
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 600;
   fill: var(--ink);
 }
 .annValue {
-  font-size: 15px;
+  font-size: 18px;
   fill: var(--text-soft);
 }
 
@@ -149,4 +149,28 @@
   .moveY {
     transition: none;
   }
+}
+
+/* ---------- Explanation of the benchmark (step 03-6, before the circles) ---------- */
+.benchmarkHi {
+  stroke: var(--ink);
+  stroke-width: 3;
+}
+.explainOne {
+  font-size: 24px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.explainHead {
+  font-size: 21px;
+  font-weight: 600;
+  fill: var(--ink);
+}
+.explainText {
+  font-size: 18px;
+  fill: var(--text-soft);
+}
+.arrow {
+  stroke: var(--ink);
+  stroke-width: 1.4;
 }
