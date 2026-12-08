@@ -25,7 +25,7 @@ import styles from "./RatioChart.module.css";
  *   "zoom"  zoomed in on Migraine and Endometriosis: the y axis is re-scaled to 0 – 1.2 and the
  *           x axis stretched, so the distance to the benchmark can be read off the new axis
  */
-// Left edge of the plot (same as the coin chart). "Study benchmark" next to the y axis's 1 reaches out past it.
+// Left edge of the plot (same as the coin chart).
 const LEFT = CHART1.left;
 const BASE = CHART1.base; // y of ratio 0 (same baseline as the coin chart's first stages)
 const TOP = PLOT_TOP; // y of ratio MAX
@@ -213,14 +213,8 @@ export function RatioChart({
       {/* benchmark = 1 (moves up to its zoomed position) */}
       <g className={styles.moveY} style={{ transform: `translateY(${zoom ? yZoom(1) - Y1 : 0}px)` }}>
         <line className={styles.benchmark} x1={LEFT} x2={CHART1.right} y1={Y1} y2={Y1} />
-        {/* "Study benchmark" sits on the y axis, to the left of its 1 */}
         <text className={styles.tickStrong} x={LEFT - 10} y={Y1} dy="0.35em" textAnchor="end">
           1
-        </text>
-        {/* two short lines, so the label only reaches a little past the chart's left edge */}
-        <text className={styles.benchmarkAxis} x={LEFT - 30} y={Y1} textAnchor="end">
-          <tspan x={LEFT - 30} dy="-0.25em">Study</tspan>
-          <tspan x={LEFT - 30} dy="1.1em">benchmark</tspan>
         </text>
       </g>
 

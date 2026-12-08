@@ -2,7 +2,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  overflow: visible; /* "Study benchmark" on the y axis reaches a little past the left edge of the chart */
   font-family: var(--font-sans);
 }
 
@@ -28,12 +27,6 @@
   font-size: 17px;
   font-variant-numeric: tabular-nums; /* digits share one width, so the right edges of 0, 1, 2 … line up */
   fill: var(--text-soft);
-}
-.benchmarkAxis {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1;
-  fill: var(--ink);
 }
 .tickStrong {
   font-size: 17px;
